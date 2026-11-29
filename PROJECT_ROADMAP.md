@@ -76,29 +76,32 @@ Day 5 of each week = buffer/review (tests, refactor, deploy, demo). Task IDs ref
 
 ### Phase 1: Core MVP (Weeks 1–8)
 
+> Change (2026-11-28): the frontend auth pages (F01a) were moved up to W1 D3 so the app is usable in a browser from week 1. The rest of F01 (F01b, role layouts) stays in W5 and is shorter, so Phase 1 still ends in week 8. Backend tasks from T04 to T22 each shift one day later.
+
 | Day | Work | Check at end of day |
 |---|---|---|
-| **W1 D1** | T01 permissions catalog + seed sync · T02 role-aware sign-up | A recruiter can register; RBAC tests pass |
-| D2 | T03 Vitest + Supertest, test DB, CI test job | `npm test` green in CI |
-| D3 | T04 Notification model + ownership helpers · T05 floci, worker service, env vars | Migration applied; floci bucket reachable |
-| D4 | T06 Company API | Company tests pass |
-| D5 | Buffer/review · Week-1 demo | |
-| **W2 D1** | T07 skill normalization + autocomplete · T08 jobs (CRUD) | Draft job with skills saved |
-| D2 | T08 (publish/pause/close) · T09 candidate profile | Transitions tested |
-| D3 | T10 S3 resume upload | PDF in floci; Resume = UPLOADED |
-| D4 | Q01 deploy skeleton to staging · T11 BullMQ worker | Staging URL live; worker processes a test job |
+| **W1 D1** ✅ | T01 permissions catalog + seed sync · T02 role-aware sign-up | A recruiter can register; RBAC tests pass |
+| D2 ✅ | T03 Vitest + Supertest, test DB, CI test job | `npm test` green (CI confirmed once the PR runs) |
+| D3 | **F01a frontend auth pages** (moved up from W5): API client, login, register with role choice, logged-in placeholder page | Sign up / log in / log out in the browser against the real API |
+| D4 | T04 Notification model + ownership helpers · T05 floci, worker service, env vars | Migration applied; floci bucket reachable |
+| D5 | Buffer/review · Week-1 demo (in the browser now) | |
+| **W2 D1** | T06 Company API | Company tests pass |
+| D2 | T07 skill normalization + autocomplete · T08 jobs (CRUD) | Draft job with skills saved |
+| D3 | T08 (publish/pause/close) · T09 candidate profile | Transitions tested |
+| D4 | T10 S3 resume upload | PDF in floci; Resume = UPLOADED |
 | D5 | Buffer/review | |
-| **W3 D1–D2** | T12 LangGraph resume pipeline | Real resume → valid `parsedData` |
-| D3 | T13 review + confirm API | Confirm is atomic |
-| D4 | T14 embeddings | Rows in `ai.*_embeddings` |
+| **W3 D1** | Q01 deploy skeleton to staging (backend + the auth pages) · T11 BullMQ worker | Staging URL live; worker processes a test job |
+| D2–D3 | T12 LangGraph resume pipeline | Real resume → valid `parsedData` |
+| D4 | T13 review + confirm API | Confirm is atomic |
 | D5 | Buffer · **AI eval on 10 real resumes** | ≥ 8/10 usable |
-| **W4 D1–D2** | T15 recommendation feeds (both sides) | Ranked feeds with score + skills |
-| D3 | T17 swipe + mutual match | Concurrency test passes |
-| D4 | T18 match APIs · T22 pipeline stages | Transition table tested |
+| **W4 D1** | T14 embeddings | Rows in `ai.*_embeddings` |
+| D2–D3 | T15 recommendation feeds (both sides) | Ranked feeds with score + skills |
+| D4 | T17 swipe + mutual match | Concurrency test passes |
 | D5 | Buffer/review | |
-| **W5 D1** | T20 Socket.IO + live notifications | Worker event reaches the browser |
-| D2 | T21 chat | Two clients chat live |
-| D3–D4 | F01 frontend shell + auth · F03 start | Login/register in the UI |
+| **W5 D1** | T18 match APIs · T22 pipeline stages | Transition table tested |
+| D2 | T20 Socket.IO + live notifications | Worker event reaches the browser |
+| D3 | T21 chat | Two clients chat live |
+| D4 | F01b role layouts + guards · F03 start | A recruiter and a job seeker land on different homes |
 | D5 | Buffer · redeploy staging | |
 | **W6 D1** | F03 recruiter company + jobs | Recruiter publishes a job in the UI |
 | D2–D4 | F02 candidate onboarding + resume review | Upload → processed → confirm in the UI |

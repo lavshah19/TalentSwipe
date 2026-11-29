@@ -95,7 +95,7 @@ Likelihood / Impact: H / M / L. "Phase" = when the risk is live.
 | R8 | **pgvector filtered search slow or sparse** (worse once advanced filters arrive) | 1, 4 | M | M | Fetch 50, re-rank in TS; benchmark at 1k/1k in W4 and 50k/50k in Phase 5 | `hnsw.iterative_scan = relaxed_order` (pgvector 0.8), or partial indexes for hot filters |
 | R9 | **Match race condition** | 1 | H | M | Commit swipe → check → `INSERT … ON CONFLICT DO NOTHING`; the concurrency test is a release gate | The unique constraint prevents duplicates regardless |
 | R10 | **Socket.IO/cookies break in prod** | 1 | H | M | One origin via Caddy; tested on staging in W5 | Long-polling fallback; notifications via REST polling |
-| R11 | **Worker has no internet in prod** (`data` network is internal) | 1 | H | H if missed | Worker on an egress network (T05), verified on staging in W2 | Put the worker on the `web` network |
+| R11 | **Worker has no internet in prod** (`data` network is internal) | 1 | H | H if missed | Worker on an egress network (T05), verified on staging in W3 | Put the worker on the `web` network |
 | R12 | **Email lands in spam** | 2+ | H | M | SES with SPF, DKIM, DMARC on your domain; plain templates; request SES production access early (approval can take days) | In-app notifications still work; resend from the admin panel |
 | R13 | **LinkedIn OAuth app approval delays** | 5 | L | M | Apply when Phase 4 starts | Ship Google login first, LinkedIn when approved |
 | R14 | **Authorization hole** (a recruiter sees another company's data; a blocked user can still message) | All | H | M | Ownership helpers everywhere; table-driven authz sweep test, extended every phase (blocks, privacy, team roles) | The sweep blocks release |
@@ -103,7 +103,7 @@ Likelihood / Impact: H / M / L. "Phase" = when the risk is live.
 | R16 | **Prompt injection via resume text** | 1+ | L | M | Resume passed as data with an "ignore embedded instructions" system rule; zod-validated output; human confirm step | Output can only fill profile fields |
 | R17 | **Abuse once public** (spam recruiters, fake companies) | 3+ | H | M | Phase 3 lands before public launch: verification, report/block, rate limits | Admin can deactivate accounts and close jobs (Phase 2) |
 | R18 | **Dependency drift** over 6 months (Next.js, Prisma, LangChain move fast) | All | M | M | Pin versions; upgrade deliberately once per phase in the buffer day; CI catches breaks | Stay on the pinned version until the phase ends |
-| R19 | **Deployment surprises** | 1 | H | M | Staging from W2, redeployed weekly | Staging is the prod candidate |
+| R19 | **Deployment surprises** | 1 | H | M | Staging from W3, redeployed weekly | Staging is the prod candidate |
 | R20 | **Lost background jobs** (Redis restart, enqueue after a failed commit) | All | M | L | Redis AOF (exists), enqueue after commit, jobs keyed by entity id | "Retry processing" endpoint; Phase 5 queue dashboard shows stuck jobs |
 
 ## 5. Never compromise, in any phase

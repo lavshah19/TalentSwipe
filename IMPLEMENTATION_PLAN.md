@@ -16,8 +16,8 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 | 5 | Embeddings + feeds | T14–T15 | Swiping needs something to swipe on. |
 | 6 | Swipe + match + pipeline | T17, T18, T22 | Chat and notifications are scoped to matches. |
 | 7 | Real-time + chat | T20–T21 | Needs matches + the Notification model. |
-| 8 | Frontend | F01–F06 | Built against tested, stable APIs. |
-| 9 | Hardening + v0.1 release | Q01, Q02, Q04, Q06 | Q01 (deploy skeleton) is intentionally pulled into Week 2. |
+| 8 | Frontend | F01a (moved to week 1), F01b–F06 | Built against tested, stable APIs. F01a goes early because the auth API it needs is already done and tested. |
+| 9 | Hardening + v0.1 release | Q01, Q02, Q04, Q06 | Q01 (deploy skeleton) is intentionally pulled into Week 3 (W3 D1). |
 | 10 | Phase 2: Complete product | T16, T19, T23–T29, T38, F07–F09, Q03, Q05 | Email (T26) comes first: verification, reset, invites and alerts all send email. |
 | 11 | Phase 3: Trust & safety | T39–T44 | Must land before public launch; reports/blocks reuse the admin panel from Phase 2. |
 | 12 | Phase 4: Engagement | T30–T37 | Needs a stable core + email + privacy rules (alerts and super-likes must respect blocks/visibility). |
@@ -140,25 +140,46 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 
 ## Frontend
 
-### F01 · App shell + auth (P0, 1.5d, deps: T02)
-- `lib/api.ts` (fetch + refresh-retry), TanStack Query provider, `AuthProvider` (`/auth/me`), route groups with role guards, pages `/login` and `/register` (role picker: "I'm hiring" / "I'm looking for a job"), a responsive app layout with bottom nav on mobile and sidebar on desktop.
-- **Accept:** login → redirected to the role home · an expired access token silently refreshes · logout clears state · a wrong-role URL redirects.
+### F01 · App shell + auth, split in two (P0, 1.5d total, deps: T02)
 
-### F02 · Candidate onboarding + resume review (P0, 2d, deps: F01, T09, T10, T13, T20)
+F01 is split so the auth pages ship in week 1 (the auth API already exists and is tested); the role-specific layouts wait until there are role-specific pages to put in them.
+
+#### F01a · Frontend auth pages (P0, 1d, deps: T02 ✅) · **Week 1, Day 3**
+- **Do:**
+  - `frontend/src/lib/api.ts`: a `fetch` wrapper with `credentials: "include"` and the base URL from `NEXT_PUBLIC_API_URL`. On `401 TOKEN_EXPIRED` it calls `POST /api/auth/refresh-token` once, then retries the original request; only one refresh runs at a time.
+  - TanStack Query provider in the root layout. `AuthProvider` loads the user from `GET /api/auth/me` and exposes `user`, `login`, `register` and `logout`.
+  - `/login`: email + password, inline error message from the API, a link to register.
+  - `/register`: full name, email, password, and a role choice: **"I'm hiring"** (RECRUITER) / **"I'm looking for a job"** (JOB_SEEKER). Shows the API's validation errors (422) and "email already registered" (409).
+  - `/home`: a placeholder page showing "Signed in as <name> (<role>)" and a logout button. Logged-out visitors are sent to `/login`; logged-in visitors who open `/login` or `/register` are sent to `/home`.
+  - Mobile-first: usable at 375px wide, inputs with labels, buttons at least 44px tall.
+- **Backend check (no code change expected):** dev compose already sets `CORS_ORIGIN=http://localhost:3000` with `credentials: true`; cookies are `sameSite=lax`, and `localhost:3000` and `localhost:4000` count as the same site, so the auth cookies work in dev. If running the backend outside Docker, set `CORS_ORIGIN` in `backend/.env`.
+- **Accept:**
+  - Register as a recruiter and as a job seeker in the browser; each lands on `/home` showing the right role.
+  - Refreshing the page keeps you logged in (user restored from `/auth/me`).
+  - When the 15-minute access token expires, the next request refreshes silently without logging you out. To test it, delete the `accessToken` cookie in dev tools and click anything.
+  - Logout clears the cookies; `/home` then redirects to `/login`.
+  - Wrong password and duplicate email show readable messages, not a crash.
+  - `npm run lint` and `npm run build` pass in `frontend/` (the existing CI job).
+
+#### F01b · Role layouts + guards (P0, 0.5d, deps: F01a) · **Week 5, Day 4**
+- **Do:** route groups `(candidate)`, `(recruiter)`, `(admin)`, each with a layout that checks the role from `AuthProvider` and redirects otherwise. `/home` is replaced by redirecting to the role's home (`/jobs` for job seekers, `/recruiter/jobs` for recruiters; a recruiter without a company goes to `/recruiter/company/setup`). Responsive app layout: bottom nav on mobile, sidebar on desktop.
+- **Accept:** login → redirected to the role home · a wrong-role URL redirects · the layout works at 375px and on desktop.
+
+### F02 · Candidate onboarding + resume review (P0, 2d, deps: F01b, T09, T10, T13, T20)
 - Pages: `/onboarding` (steps: profile basics → upload resume → review → done), `/profile`.
 - Upload with progress, a "Processing…" state driven by the `notification` socket event (polling `GET …/resumes/:id` every 5s as a fallback), a FAILED state with a retry/re-upload button. The review form is prefilled from the draft: editable lists of experiences, education and skill chips → Confirm.
 - **Accept:** works at 375px width · a failed parse shows the server message · after confirm, the feed is reachable.
 
-### F03 · Recruiter company + jobs (P0, 1.5d, deps: F01, T06, T08)
+### F03 · Recruiter company + jobs (P0, 1.5d, deps: F01b, T06, T08)
 - Pages: `/recruiter/company/setup` (forced on first login when no company exists), `/recruiter/jobs` (status tabs), `/recruiter/jobs/new` + `/recruiter/jobs/[id]/edit` (skill autocomplete chips with a required/nice toggle), publish/pause/close actions.
 - **Accept:** client and server validation errors show inline · a published job appears under the OPEN tab.
 
-### F04 · Swipe deck (P0, 1.5d, deps: F01, T15, T17)
+### F04 · Swipe deck (P0, 1.5d, deps: F01b, T15, T17)
 - A shared `<SwipeDeck>`: card (title/company or candidate headline, score badge, matched skills in green, missing in grey, "Interested in you" badge), drag with pointer events, buttons, ←/→ keys, an optimistic remove + prefetch of the next page, a "It's a match!" modal, an empty state ("No more jobs, adjust filters").
 - Pages: `/jobs` (candidate feed + filters), `/recruiter/jobs/[id]/discover`.
 - **Accept:** works by touch, mouse and keyboard · a swipe failure restores the card · no duplicate cards after a refetch.
 
-### F05 · Matches, chat, notifications (P0, 1.5d, deps: F01, T18, T20, T21)
+### F05 · Matches, chat, notifications (P0, 1.5d, deps: F01b, T18, T20, T21)
 - Pages: `/matches` (list, last message, unread dot), `/matches/[id]` (chat with infinite scroll up, optimistic send, the explanation panel). A notification bell + dropdown in the layout, live via socket.
 - **Accept:** messages appear live in the other tab · a reload shows the history · the unread count updates.
 
