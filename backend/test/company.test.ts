@@ -48,7 +48,9 @@ describe("POST /api/companies", () => {
 
   it("forbids job seekers", async () => {
     const agent = await signedInAs(SystemRoleName.JOB_SEEKER);
-    await agent.post("/api/companies").send({ name: "Acme" }).expect(403);
+    const res = await agent.post("/api/companies").send({ name: "Acme" }).expect(403);
+    // same { error } shape as every other error, so the frontend can show it
+    expect(res.body).toEqual({ error: "You don't have permission to create company" });
   });
 
   it("requires sign-in", async () => {
