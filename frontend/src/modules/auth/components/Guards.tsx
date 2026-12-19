@@ -4,10 +4,9 @@ import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "../api/auth.api";
 import type { RoleName } from "../types";
-import { paths } from "@/utils/path";
+import { loginWithNext, paths, safeNext } from "@/utils/path";
 
 // ponytail: everyone lands on /home for now; per-role homes arrive with F01b.
-const LOGIN_PATH = paths.auth.login.getHref();
 const HOME_PATH = paths.app.home.getHref();
 
 // Only for signed-in users (optionally only some roles). Everyone else goes to /login.
@@ -20,7 +19,9 @@ export function RequireAuth({ children, roles }: { children: ReactNode; roles?: 
   const wrongRole = !!user && !!roles && !roles.includes(user.role.name);
 
   useEffect(() => {
-    if (status === "unauthenticated") router.replace(LOGIN_PATH);
+    if (status === "unauthenticated") {
+      router.replace(loginWithNext(location.pathname + location.search));
+    }
     else if (wrongRole) router.replace(HOME_PATH);
   }, [status, wrongRole, router]);
 
@@ -39,7 +40,11 @@ export function GuestOnly({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    if (status === "authenticated") router.replace(HOME_PATH);
+    // Read ?next= from location, not useSearchParams(): that would need a <Suspense> around the
+    // whole auth layout. This only runs in the browser, inside an effect.
+    if (status === "authenticated") {
+      router.replace(safeNext(new URLSearchParams(location.search).get("next")));
+    }
   }, [status, router]);
 
   return (

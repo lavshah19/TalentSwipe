@@ -92,6 +92,15 @@ describe("login, me, refresh, logout", () => {
     await request(app).get("/api/auth/me").expect(401);
   });
 
+  it("clears both cookies when the access token is invalid", async () => {
+    const res = await request(app)
+      .get("/api/auth/me")
+      .set("Cookie", "accessToken=forged; refreshToken=forged")
+      .expect(403);
+    expect(cookie(res, "accessToken")).toBe("accessToken=");
+    expect(cookie(res, "refreshToken")).toBe("refreshToken=");
+  });
+
   it("rotates the refresh token: an old one can't be reused", async () => {
     const res = await register({ email: "rotate@test.dev" }).expect(201);
     const oldRefresh = cookie(res, "refreshToken")!;

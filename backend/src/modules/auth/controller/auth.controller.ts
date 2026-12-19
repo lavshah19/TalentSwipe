@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { AuthService } from "../services/auth.service.js";
 import { StatusCodes } from "../../../constant/statusCode.js";
-import { getAuthCookies } from "../../../utils/authCookies.js";
+import { clearAuthCookies, getAuthCookieOptions, getAuthCookies } from "../../../utils/authCookies.js";
 import { daysToMs, generateSocketTicket } from "../../../utils/jwt.js";
 import type { LoginInput, RegisterInput, UpdateProfileInput } from "../validator/auth.validator.js";
 import type { IAuthResponse } from "../types/index.js";
@@ -9,22 +9,10 @@ import type { IAuthResponse } from "../types/index.js";
 const ACCESS_TOKEN_MAX_AGE = 15 * 60 * 1000;
 const REFRESH_TOKEN_MAX_AGE = daysToMs(7);
 
-const getAuthCookieOptions = (req: Request) => ({
-  httpOnly: true,
-  secure: req.secure || req.headers["x-forwarded-proto"] === "https",
-  sameSite: "lax" as const,
-});
-
 const setAuthCookies = (req: Request, res: Response, tokens: IAuthResponse) => {
   const options = getAuthCookieOptions(req);
   res.cookie("refreshToken", tokens.refreshToken, { ...options, maxAge: REFRESH_TOKEN_MAX_AGE });
   res.cookie("accessToken", tokens.accessToken, { ...options, maxAge: ACCESS_TOKEN_MAX_AGE });
-};
-
-const clearAuthCookies = (req: Request, res: Response) => {
-  const options = getAuthCookieOptions(req);
-  res.clearCookie("refreshToken", options);
-  res.clearCookie("accessToken", options);
 };
 
 // plain object of arrow functions: safe to pass to the router unbound

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { GUEST_PATHS, PUBLIC_PATHS, paths } from "@/utils/path";
+import { GUEST_PATHS, PUBLIC_PATHS, loginWithNext, safeNext } from "@/utils/path";
 
 // Optimistic redirects before a page renders, so nobody sees a flash of the wrong page.
 // It only checks that a session cookie exists; it can't verify it (the JWT secret lives in the
@@ -16,10 +16,11 @@ export function proxy(request: NextRequest) {
     request.cookies.has("refreshToken") || request.cookies.has("accessToken");
 
   if (GUEST_PATHS.includes(pathname)) {
-    return hasSession ? redirect(request, paths.app.home.getHref()) : NextResponse.next();
+    const next = safeNext(request.nextUrl.searchParams.get("next"));
+    return hasSession ? redirect(request, next) : NextResponse.next();
   }
   if (!hasSession && !PUBLIC_PATHS.includes(pathname)) {
-    return redirect(request, paths.auth.login.getHref());
+    return redirect(request, loginWithNext(pathname + request.nextUrl.search));
   }
   return NextResponse.next();
 }

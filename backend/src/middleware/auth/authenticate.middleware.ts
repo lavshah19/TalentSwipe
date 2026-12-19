@@ -2,9 +2,9 @@ import type { NextFunction, Request, Response } from "express";
 import { TokenExpiredError } from "jsonwebtoken";
 import createHttpError from "http-errors";
 import { verifyAccessToken } from "../../utils/jwt.js";
-import { getAuthCookies } from "../../utils/authCookies.js";
+import { clearAuthCookies, getAuthCookies } from "../../utils/authCookies.js";
 
-const authMiddleware = () => (req: Request, _res: Response, next: NextFunction) => {
+const authMiddleware = () => (req: Request, res: Response, next: NextFunction) => {
   const { accessToken, refreshToken } = getAuthCookies(req);
 
   if (!accessToken) {
@@ -23,6 +23,9 @@ const authMiddleware = () => (req: Request, _res: Response, next: NextFunction) 
     if (error instanceof TokenExpiredError) {
       return next(createHttpError(401, "TOKEN_EXPIRED"));
     }
+    // forged, or signed with an old secret: drop both cookies so the frontend proxy stops treating
+    // this browser as signed in (otherwise /login would keep redirecting to /home)
+    clearAuthCookies(req, res);
     next(createHttpError(403, "INVALID_TOKEN"));
   }
 };

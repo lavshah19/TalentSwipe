@@ -34,8 +34,11 @@ export function useSession() {
       try {
         return await authApi.me();
       } catch (err) {
-        // 401 = simply not logged in, which is a normal answer, not an error
-        if (err instanceof ApiError && err.status === 401) return null;
+        // 401 = simply not logged in, which is a normal answer, not an error.
+        // 403 INVALID_TOKEN = a bad cookie; the backend has just cleared it, so also signed out.
+        if (err instanceof ApiError && (err.status === 401 || err.message === "INVALID_TOKEN")) {
+          return null;
+        }
         throw err;
       }
     },
