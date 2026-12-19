@@ -88,9 +88,10 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 
 ## Stage 4: Queue + AI extraction + confirm
 
-### T11 · BullMQ queues + worker process (P0, 0.5d, deps: T05)
+### T11 · BullMQ queues + worker process ✅ (P0, 0.5d, deps: T05)
 - **Do:** `queue/queues.ts` (typed payloads, `resume-parse`, `embed`), `src/worker.ts` (registers workers, graceful shutdown), the attempt/backoff config from TECHNICAL_ARCHITECTURE §4.5, scripts `dev:worker` and a `worker` start command.
 - **Accept:** an enqueued test job is processed by the worker container · SIGTERM finishes the in-flight job before exit.
+- **Done note:** BullMQ 6. `src/queue/{connection,queues,startWorkers}.ts` + `workers/` (both processors are stubs until T12/T14). Resume upload now enqueues `resume-parse` (enqueue failure is logged, the upload still succeeds). Queues are created lazily and closed on API shutdown. Job ids use `-` (BullMQ 6 rejects `:`).
 
 ### T12 · Resume LangGraph pipeline (P0, 1.5d, deps: T10, T11, T07)
 - **Also:** add the AI env vars to `config/env.ts`, the compose files and the `.env*.example` files (moved here from T05): `OPENAI_API_KEY` (required in the worker), `LLM_MODEL`, `EMBEDDING_MODEL` (default `text-embedding-3-small`). **Provider decision (2026-12-19): OpenAI for both chat and embeddings, one key.**

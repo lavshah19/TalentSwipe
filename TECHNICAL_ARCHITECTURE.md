@@ -170,7 +170,7 @@ START → loadPdf → extractText → guardText ──(too short / no text)─�
 - **What text gets embedded** (`ai/embedText.ts`), deterministic and short:
   - Candidate: `headline · experienceLevel · yearsOfExperience · skills (sorted) · last 3 job titles + companies · summary (≤ 1000 chars)`
   - Job: `title · experienceLevel · workMode · required skills · nice-to-have skills · description (≤ 2000 chars)`
-- Triggers (queue `embed`, jobId = `candidate:<id>` / `job:<id>` so duplicates collapse): candidate confirm or profile edit; job publish or edit of an OPEN job.
+- Triggers (queue `embed`, jobId = `candidate-<id>` / `job-<id>` so duplicates collapse): candidate confirm or profile edit; job publish or edit of an OPEN job.
 - Write: `INSERT INTO ai.job_embeddings ... ON CONFLICT (job_id) DO UPDATE`, then set `embeddedAt`.
 
 ### 4.4 Recommendation and scoring
@@ -205,10 +205,11 @@ Then in TypeScript, for those ≤ 50 rows:
 
 | Queue | Job id (dedupe) | Attempts | Backoff | On final failure |
 |---|---|---|---|---|
-| `resume-parse` | `resume:<resumeId>` | 3 | exponential, 10s base | `Resume.status=FAILED`, `error` = user-safe message, notify `RESUME_FAILED` |
-| `embed` | `candidate:<id>` / `job:<id>` | 5 | exponential, 5s | log + leave `embeddedAt` null (the feed uses the cold-start fallback) |
-| `match-explain` (Phase 2) | `match:<id>` | 3 | exponential | leave the summary empty; the card still shows skills |
+| `resume-parse` | `resume-<resumeId>` | 3 | exponential, 10s base | `Resume.status=FAILED`, `error` = user-safe message, notify `RESUME_FAILED` |
+| `embed` | `candidate-<id>` / `job-<id>` | 5 | exponential, 5s | log + leave `embeddedAt` null (the feed uses the cold-start fallback) |
+| `match-explain` (Phase 2) | `match-<id>` | 3 | exponential | leave the summary empty; the card still shows skills |
 
+- Job ids use `-`, not `:`: BullMQ 6 rejects `:` in custom ids.
 - **Non-retryable errors** (no text in the PDF, file too big, invalid file): throw BullMQ `UnrecoverableError`. Don't waste retries.
 - **Retryable:** provider 429/5xx, timeouts, invalid structured output after one repair attempt.
 - Idempotency: every worker re-reads current DB state and is safe to run twice (upserts everywhere). `Resume.attempts` is incremented per run.

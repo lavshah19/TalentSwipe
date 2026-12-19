@@ -1,6 +1,7 @@
 import { env } from "./config/env";
 import { logger } from "./config/logger";
 import { prisma } from "./lib/prisma";
+import { closeQueues } from "./queue/queues";
 import app from "./app";
 
 const server = app.listen(env.PORT, () => {
@@ -11,10 +12,9 @@ function shutdown(signal: string, code = 0) {
   logger.info(`${signal} received, shutting down`);
   server.close((err) => {
     if (err) logger.error({ err }, "Error while closing server");
-    // close DB pool after in-flight requests finish, then flush logs and exit
-    prisma
-      .$disconnect()
-      .catch((dbErr: unknown) => logger.error({ err: dbErr }, "Error disconnecting Prisma"))
+    // close the DB pool and queue connections after in-flight requests finish, then exit
+    Promise.all([prisma.$disconnect(), closeQueues()])
+      .catch((closeErr: unknown) => logger.error({ err: closeErr }, "Error closing connections"))
       .finally(() => logger.flush(() => process.exit(err ? 1 : code)));
   });
   // force exit if connections don't drain

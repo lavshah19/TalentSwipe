@@ -3,6 +3,7 @@ import { afterAll } from "vitest";
 import app from "../src/app";
 import { prisma } from "../src/lib/prisma";
 import redis from "../src/config/redis";
+import { closeQueues } from "../src/queue/queues";
 import type { SignupRole } from "../src/modules/auth/validator/auth.validator";
 import { SystemRoleName } from "../src/constant/role";
 
@@ -39,6 +40,7 @@ export async function recruiterWithCompany(email = "admin@test.dev", name = "Acm
 }
 
 afterAll(async () => {
+  await closeQueues();
   await prisma.$disconnect();
   await redis.quit();
 });

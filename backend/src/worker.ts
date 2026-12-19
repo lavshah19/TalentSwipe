@@ -1,19 +1,32 @@
 import { logger } from "./config/logger";
-import redis from "./config/redis";
+import { prisma } from "./lib/prisma";
+import { startWorkers } from "./queue/startWorkers";
 
-// Background process: BullMQ consumers (resume parsing, embeddings) run here, never in the API.
-// ponytail: stub until the first queue exists (T11/T12). The Redis connection keeps it alive and
-// proves the worker can reach Redis; BullMQ will open its own connections.
-redis.once("ready", () => logger.info("worker ready"));
+// Background process: every BullMQ consumer runs here, never in the API (no LLM calls on the
+// request path). Same image as the API, different entrypoint.
+const workers = startWorkers();
+void Promise.all(workers.map((w) => w.waitUntilReady())).then(() =>
+  logger.info({ queues: workers.map((w) => w.name) }, "worker ready"),
+);
 
-function shutdown(signal: string) {
-  logger.info(`${signal} received, shutting down worker`);
-  redis
-    .quit()
-    .catch((err: unknown) => logger.error({ err }, "Error closing Redis"))
-    .finally(() => logger.flush(() => process.exit(0)));
-  setTimeout(() => process.exit(1), 10_000).unref();
+async function shutdown(signal: string, code = 0) {
+  logger.info(`${signal} received, finishing in-flight jobs`);
+  // force exit if a job hangs longer than Docker's stop timeout allows
+  setTimeout(() => process.exit(1), 25_000).unref();
+  try {
+    // close() without `force` waits for running jobs to finish and takes no new ones
+    await Promise.all(workers.map((w) => w.close()));
+    await prisma.$disconnect();
+  } catch (err) {
+    logger.error({ err }, "Error during worker shutdown");
+    code = 1;
+  }
+  logger.flush(() => process.exit(code));
 }
 
-process.on("SIGTERM", () => shutdown("SIGTERM"));
-process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));
+process.on("unhandledRejection", (reason) => {
+  logger.fatal({ err: reason }, "Unhandled rejection");
+  void shutdown("unhandledRejection", 1);
+});

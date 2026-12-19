@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import createHttpError from "http-errors";
+import { logger } from "../../../config/logger.js";
 import { presignDownload, putObject } from "../../../lib/s3.js";
+import { enqueueResumeParse } from "../../../queue/queues.js";
 import { CandidateService } from "../../candidate/services/candidate.service.js";
 import { RESUME_DOWNLOAD_TTL_SECONDS } from "../constant/resumeLimits.js";
 import { ResumeRepository } from "../repository/resume.repository.js";
@@ -27,7 +29,13 @@ export class ResumeService {
       checksum: sha256(file.buffer), // T12 reuses parsedData of an identical earlier upload
     });
 
-    // ponytail: enqueue resume-parse here in T11 (no-op until the queue exists).
+    // After the commit, never inside it (§3.3). If Redis is down the upload still succeeds and the
+    // resume stays UPLOADED. ponytail: a "retry processing" endpoint re-enqueues it (T13).
+    try {
+      await enqueueResumeParse(resume.id);
+    } catch (err) {
+      logger.error({ err, resumeId: resume.id }, "Could not enqueue resume-parse");
+    }
     return resume;
   }
 
