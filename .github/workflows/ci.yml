@@ -46,13 +46,16 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      floci: # S3 for the resume upload tests; the test setup creates the bucket
+        image: floci/floci:2.7.0
+        ports: ["4566:4566"]
     env:
       # tests add "_test" to the database name and use Redis db 15 (see test/setup-env.ts)
       DATABASE_URL: postgresql://ci:ci@localhost:5432/talentswipe?schema=public
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: ci-only-access-secret
       JWT_REFRESH_SECRET: ci-only-refresh-secret
-      S3_BUCKET: talentswipe-ci
+      S3_ENDPOINT: http://localhost:4566
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -13,9 +13,8 @@ x-backend-env: &backend-env
   JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
   S3_BUCKET: ${S3_BUCKET:-talentswipe-dev}
   S3_REGION: us-east-1
-  # ponytail: containers reach floci as "floci"; presigned URLs for the browser will need
-  # http://localhost:4566 instead (T10 download links)
-  S3_ENDPOINT: http://floci:4566
+  S3_ENDPOINT: http://floci:4566 # how containers reach floci
+  S3_PUBLIC_ENDPOINT: http://localhost:4566 # how the browser does (presigned download links)
   AWS_ACCESS_KEY_ID: test # floci accepts any credentials
   AWS_SECRET_ACCESS_KEY: test
 

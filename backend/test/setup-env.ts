@@ -12,8 +12,13 @@ const redis = new URL(process.env.REDIS_URL ?? "redis://localhost:6379");
 redis.pathname = "/15";
 process.env.REDIS_URL = redis.toString();
 
-// No test talks to S3 yet; set a name so env validation passes without one in .env
-process.env.S3_BUCKET ??= "talentswipe-test";
+// S3 = floci (docker compose -f docker-compose.dev.yml up floci). Tests get their own bucket,
+// like their own database, so they never touch dev uploads. global-setup creates it.
+process.env.S3_BUCKET = "talentswipe-test";
+process.env.S3_ENDPOINT ??= "http://localhost:4566";
+delete process.env.S3_PUBLIC_ENDPOINT;
+process.env.AWS_ACCESS_KEY_ID ??= "test"; // floci accepts any credentials
+process.env.AWS_SECRET_ACCESS_KEY ??= "test";
 
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = process.env.TEST_LOG_LEVEL ?? "silent";

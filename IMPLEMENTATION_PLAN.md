@@ -81,9 +81,10 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 - **Accept:** PATCH by a recruiter → 403 · the response shape is documented in the route file's JSDoc.
 - **Done note:** the response has `activeResume` (the confirmed one, set in T13) **and** `latestResume` (newest upload, any status) for the onboarding "Processing…" UI. `getCandidateId` moved to `CandidateService`; `utils/ownership.ts` is gone.
 
-### T10 · S3 + resume upload (P0, 1d, deps: T05, T09)
+### T10 · S3 + resume upload ✅ (P0, 1d, deps: T05, T09)
 - **Do:** `lib/s3.ts`. `POST /api/candidates/me/resumes` (multer memory, 5 MB, field `file`). Check the `%PDF-` magic bytes (don't trust the mime type), compute sha256, `putObject`, create a Resume `UPLOADED`, enqueue `resume-parse` (stub until T11). Also `GET /api/candidates/me/resumes`, `GET /api/candidates/me/resumes/:id` (status), `GET /api/candidates/me/resumes/:id/download` (presigned, 5 min).
 - **Accept:** a non-PDF → 400 · > 5 MB → 413 · the object exists in floci · re-uploading an identical file reuses `parsedData` without a new LLM run (once T12 exists).
+- **Done note:** own module `modules/resume` (mounted at `/api/candidates/me/resumes`); shared `middleware/upload.middleware.ts` (reused by logos, T29). The sha256 `checksum` is stored now; the parsedData reuse is T12's job. Download links are signed for `S3_PUBLIC_ENDPOINT` (browser-reachable host) and are owner-only until T18 adds matched recruiters. Tests run against floci with their own `talentswipe-test` bucket; CI has a floci service.
 
 ## Stage 4: Queue + AI extraction + confirm
 

@@ -33,6 +33,9 @@ const envSchema = z.object({
   S3_BUCKET: required("S3_BUCKET"),
   S3_REGION: z.string().min(1).default("us-east-1"),
   S3_ENDPOINT: z.url().optional(),
+  // Host the browser uses for presigned download links. Only differs from S3_ENDPOINT in Docker
+  // dev (containers reach floci as http://floci:4566, the browser as http://localhost:4566).
+  S3_PUBLIC_ENDPOINT: z.url().optional(),
   // ponytail: LLM_MODEL / LLM_API_KEY / EMBEDDING_MODEL / OPENAI_API_KEY come with T11/T12,
   // once the chat provider is picked. Required keys nobody has yet would only block startup.
 });

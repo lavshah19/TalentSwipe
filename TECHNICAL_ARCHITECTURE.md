@@ -237,7 +237,7 @@ Then in TypeScript, for those ≤ 50 rows:
 
 ## 6. File storage
 
-- `lib/s3.ts` with `@aws-sdk/client-s3`. `S3_ENDPOINT` + `forcePathStyle: true` for floci locally; unset in prod.
+- `lib/s3.ts` with `@aws-sdk/client-s3`. `S3_ENDPOINT` + `forcePathStyle: true` for floci locally; unset in prod. `S3_PUBLIC_ENDPOINT` (dev only) is the host presigned links are signed for, because the browser reaches floci as `localhost:4566`, not `floci:4566`.
 - **Upload through the API** (multer memory storage, 5 MB limit), not presigned PUT. This lets us check the `%PDF-` magic bytes, compute sha256 and dedupe in one place. A 5 MB in-memory buffer is fine for one API instance.
 - Keys: `resumes/<candidateId>/<uuid>.pdf`, `logos/<companyId>/<uuid>.<ext>`. **Store keys, never URLs** (the schema already does).
 - Download: short-lived presigned GET (5 min), only for the owning candidate or a recruiter who has a match with that candidate.
