@@ -68,10 +68,11 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 - **Accept:** a unit test table: `"Node.js"`, `"node js"`, `"NodeJS"` → `nodejs` · autocomplete returns ≤ 10 results.
 - **Done note:** `modules/skill/` (aliases in `constant/skillAliases.ts`, pure `utils/normalizeSkill.ts`). `C++`/`C#`/`C` stay distinct (`cplusplus`/`csharp`/`c`). Autocomplete needs sign-in, searches the alias too (`js` → JavaScript) and puts exact matches first. `SkillService.upsertSkills(names)` is what T08/T12 call.
 
-### T08 · Job management (P0, 1d, deps: T06, T07)
+### T08 · Job management ✅ (P0, 1d, deps: T06, T07)
 - **Endpoints:** `POST /api/jobs` (DRAFT, with `skills: [{ name, isRequired, minYears? }]`) · `PATCH /api/jobs/:id` (replace skills in a transaction) · `POST /api/jobs/:id/{publish|pause|close}` · `GET /api/jobs/mine?status=` · `GET /api/jobs/:id`.
 - **Rules:** allowed transitions are `DRAFT→OPEN`, `OPEN↔PAUSED`, `OPEN|PAUSED→CLOSED`. Publish sets `publishedAt` and enqueues `embed:job` (a no-op stub until T14). Publish requires ≥ 1 required skill and `salaryMin ≤ salaryMax`.
 - **Accept:** a recruiter can't read or modify another company's job (404) · invalid transition → 409 · `GET /api/jobs/:id` hides DRAFT jobs from non-owners.
+- **Done note:** `publish` also re-opens a PAUSED job (keeps the first `publishedAt`). CLOSED jobs can't be edited (409). An OPEN job can't lose its last required skill. Transitions are compare-and-set, so two simultaneous clicks give one 200 and one 409. The `embed:job` enqueue is a `ponytail:` comment in `JobService`, wired in T14. `GET /api/jobs/mine` has no pagination yet.
 
 ## Stage 3: Candidate profile + upload
 

@@ -1,7 +1,11 @@
 import type { Request, Response } from "express";
 import { AuthService } from "../services/auth.service.js";
 import { StatusCodes } from "../../../constant/statusCode.js";
-import { clearAuthCookies, getAuthCookieOptions, getAuthCookies } from "../../../utils/authCookies.js";
+import {
+  clearAuthCookies,
+  getAuthCookieOptions,
+  getAuthCookies,
+} from "../../../utils/authCookies.js";
 import { daysToMs, generateSocketTicket } from "../../../utils/jwt.js";
 import type { LoginInput, RegisterInput, UpdateProfileInput } from "../validator/auth.validator.js";
 import type { IAuthResponse } from "../types/index.js";

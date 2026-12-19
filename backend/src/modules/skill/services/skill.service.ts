@@ -20,6 +20,12 @@ export class SkillService {
     return [...bySlug.keys()].map((slug) => rowBySlug.get(slug)!);
   }
 
+  // The slug a name will be stored under (null if unusable), so callers can map their input
+  // to the rows upsertSkills returns.
+  static slugOf(name: string): string | null {
+    return normalizeSkill(name)?.slug ?? null;
+  }
+
   // Prefix search on the slug. An alias is searched too, so "js" also finds JavaScript and "k8s"
   // finds Kubernetes. Exact matches come first ("java" before "javascript").
   static async search(query: string) {

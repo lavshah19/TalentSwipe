@@ -9,8 +9,15 @@ export class CompanyService {
   // Ownership helper for every recruiter-side module (jobs, matches, ...): scope queries by
   // ctx.companyId. A recruiter has no profile until they create a company (or join one, T25).
   static async getRecruiterContext(userId: string): Promise<RecruiterContext> {
+    const ctx = await CompanyService.findRecruiterContext(userId);
+    if (!ctx) throw createHttpError(403, "Complete company setup");
+    return ctx;
+  }
+
+  // Same, but null instead of 403: for endpoints anyone may call that show owners more.
+  static async findRecruiterContext(userId: string): Promise<RecruiterContext | null> {
     const recruiter = await CompanyRepository.findRecruiterByUserId(userId);
-    if (!recruiter) throw createHttpError(403, "Complete company setup");
+    if (!recruiter) return null;
     return {
       recruiterId: recruiter.id,
       companyId: recruiter.companyId,

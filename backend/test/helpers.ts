@@ -4,6 +4,7 @@ import app from "../src/app";
 import { prisma } from "../src/lib/prisma";
 import redis from "../src/config/redis";
 import type { SignupRole } from "../src/modules/auth/validator/auth.validator";
+import { SystemRoleName } from "../src/constant/role";
 
 export const PASSWORD = "Password123!";
 
@@ -22,6 +23,16 @@ export async function signedInAs(role: SignupRole, email = `${role.toLowerCase()
     .send({ email, password: PASSWORD, fullName: "Test User", role })
     .expect(201);
   return agent;
+}
+
+// A recruiter who has created a company (and is its admin). Returns their agent and the company.
+export async function recruiterWithCompany(email = "admin@test.dev", name = "Acme") {
+  const agent = await signedInAs(SystemRoleName.RECRUITER, email);
+  const res = await agent.post("/api/companies").send({ name }).expect(201);
+  const { company } = (
+    res.body as { data: { company: { id: string; name: string; slug: string } } }
+  ).data;
+  return { agent, company };
 }
 
 afterAll(async () => {

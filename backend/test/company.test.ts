@@ -4,7 +4,7 @@ import app from "../src/app";
 import { prisma } from "../src/lib/prisma";
 import { SystemRoleName } from "../src/constant/role";
 import { CompanyService } from "../src/modules/company/services/company.service";
-import { resetDb, signedInAs } from "./helpers";
+import { recruiterWithCompany, resetDb, signedInAs } from "./helpers";
 
 type CompanyBody = {
   data: {
@@ -16,13 +16,6 @@ const companyOf = (res: request.Response) => (res.body as CompanyBody).data.comp
 
 const userId = async (email: string) =>
   (await prisma.user.findUniqueOrThrow({ where: { email }, select: { id: true } })).id;
-
-// A recruiter who has already created "Acme".
-async function recruiterWithCompany(email = "admin@test.dev", name = "Acme") {
-  const agent = await signedInAs(SystemRoleName.RECRUITER, email);
-  const res = await agent.post("/api/companies").send({ name }).expect(201);
-  return { agent, company: companyOf(res) };
-}
 
 beforeEach(resetDb);
 
