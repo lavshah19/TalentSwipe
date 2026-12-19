@@ -4,6 +4,7 @@ import authRoute from "../modules/auth/routes/auth.route.js";
 import companyRoute from "../modules/company/routes/company.route.js";
 import skillRoute from "../modules/skill/routes/skill.route.js";
 import jobRoute from "../modules/job/routes/job.route.js";
+import candidateRoute from "../modules/candidate/routes/candidate.route.js";
 
 interface Route {
   path: string;
@@ -15,6 +16,7 @@ const routes: Route[] = [
   { path: "/companies", route: companyRoute },
   { path: "/skills", route: skillRoute },
   { path: "/jobs", route: jobRoute },
+  { path: "/candidates", route: candidateRoute },
 ];
 routes.forEach((route) => {
   router.use(route.path, route.route);

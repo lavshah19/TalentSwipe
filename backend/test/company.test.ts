@@ -4,7 +4,7 @@ import app from "../src/app";
 import { prisma } from "../src/lib/prisma";
 import { SystemRoleName } from "../src/constant/role";
 import { CompanyService } from "../src/modules/company/services/company.service";
-import { recruiterWithCompany, resetDb, signedInAs } from "./helpers";
+import { recruiterWithCompany, resetDb, signedInAs, userIdOf } from "./helpers";
 
 type CompanyBody = {
   data: {
@@ -13,9 +13,6 @@ type CompanyBody = {
   };
 };
 const companyOf = (res: request.Response) => (res.body as CompanyBody).data.company;
-
-const userId = async (email: string) =>
-  (await prisma.user.findUniqueOrThrow({ where: { email }, select: { id: true } })).id;
 
 beforeEach(resetDb);
 
@@ -29,7 +26,7 @@ describe("POST /api/companies", () => {
 
     expect(companyOf(res)).toMatchObject({ name: "Acme Café & Co.", slug: "acme-cafe-co" });
     const recruiter = await prisma.recruiterProfile.findUniqueOrThrow({
-      where: { userId: await userId("admin@test.dev") },
+      where: { userId: await userIdOf("admin@test.dev") },
     });
     expect(recruiter).toMatchObject({ companyId: companyOf(res).id, isCompanyAdmin: true });
   });
@@ -112,7 +109,7 @@ describe("PATCH /api/companies/me", () => {
     const member = await signedInAs(SystemRoleName.RECRUITER, "member@test.dev");
     await prisma.recruiterProfile.create({
       data: {
-        userId: await userId("member@test.dev"),
+        userId: await userIdOf("member@test.dev"),
         companyId: company.id,
         isCompanyAdmin: false,
       },
@@ -150,7 +147,7 @@ describe("GET /api/companies/:slug", () => {
 describe("CompanyService.getRecruiterContext", () => {
   it("returns the ids every recruiter-side query is scoped by", async () => {
     const { company } = await recruiterWithCompany();
-    const id = await userId("admin@test.dev");
+    const id = await userIdOf("admin@test.dev");
     const recruiter = await prisma.recruiterProfile.findUniqueOrThrow({ where: { userId: id } });
 
     expect(await CompanyService.getRecruiterContext(id)).toEqual({

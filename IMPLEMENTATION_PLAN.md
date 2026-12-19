@@ -76,9 +76,10 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 
 ## Stage 3: Candidate profile + upload
 
-### T09 · Candidate profile (P0, 0.5d, deps: T02)
+### T09 · Candidate profile ✅ (P0, 0.5d, deps: T02)
 - **Endpoints:** `GET /api/candidates/me` (profile + skills + experiences + educations + active resume status) · `PATCH /api/candidates/me` (headline, summary, location, preferredWorkMode, openToWork, experienceLevel).
 - **Accept:** PATCH by a recruiter → 403 · the response shape is documented in the route file's JSDoc.
+- **Done note:** the response has `activeResume` (the confirmed one, set in T13) **and** `latestResume` (newest upload, any status) for the onboarding "Processing…" UI. `getCandidateId` moved to `CandidateService`; `utils/ownership.ts` is gone.
 
 ### T10 · S3 + resume upload (P0, 1d, deps: T05, T09)
 - **Do:** `lib/s3.ts`. `POST /api/candidates/me/resumes` (multer memory, 5 MB, field `file`). Check the `%PDF-` magic bytes (don't trust the mime type), compute sha256, `putObject`, create a Resume `UPLOADED`, enqueue `resume-parse` (stub until T11). Also `GET /api/candidates/me/resumes`, `GET /api/candidates/me/resumes/:id` (status), `GET /api/candidates/me/resumes/:id/download` (presigned, 5 min).

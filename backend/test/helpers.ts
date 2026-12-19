@@ -25,6 +25,9 @@ export async function signedInAs(role: SignupRole, email = `${role.toLowerCase()
   return agent;
 }
 
+export const userIdOf = async (email: string) =>
+  (await prisma.user.findUniqueOrThrow({ where: { email }, select: { id: true } })).id;
+
 // A recruiter who has created a company (and is its admin). Returns their agent and the company.
 export async function recruiterWithCompany(email = "admin@test.dev", name = "Acme") {
   const agent = await signedInAs(SystemRoleName.RECRUITER, email);
