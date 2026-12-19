@@ -1,6 +1,24 @@
 # Development (hot reload). Run with: docker compose -f docker-compose.dev.yml up --build
 name: talentswipe-dev
 
+# Shared by backend and worker (same code, two processes)
+x-backend-env: &backend-env
+  NODE_ENV: development
+  PORT: "4000"
+  LOG_LEVEL: ${LOG_LEVEL:-debug}
+  CORS_ORIGIN: http://localhost:3000
+  DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${JWT_SECRET}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+  S3_BUCKET: ${S3_BUCKET:-talentswipe-dev}
+  S3_REGION: us-east-1
+  # ponytail: containers reach floci as "floci"; presigned URLs for the browser will need
+  # http://localhost:4566 instead (T10 download links)
+  S3_ENDPOINT: http://floci:4566
+  AWS_ACCESS_KEY_ID: test # floci accepts any credentials
+  AWS_SECRET_ACCESS_KEY: test
+
 services:
   postgres:
     image: pgvector/pgvector:pg18
@@ -31,19 +49,24 @@ services:
       timeout: 5s
       retries: 10
 
+  # Local S3 (AWS emulator). Files persist in the flocidata volume.
+  floci:
+    image: floci/floci:2.7.0
+    environment:
+      FLOCI_STORAGE_MODE: persistent # default is in-memory: uploads would vanish on restart
+      S3_BUCKET: ${S3_BUCKET:-talentswipe-dev} # read by the bucket hook below
+    ports:
+      - "127.0.0.1:4566:4566" # for host tools / a backend run outside Docker
+    volumes:
+      - flocidata:/app/data
+      - ./infra/floci/create-bucket.sh:/etc/localstack/init/ready.d/create-bucket.sh:ro
+    # the image ships its own healthcheck (passes once init hooks have run)
+
   backend:
     build:
       context: ./backend
       target: dev
-    environment:
-      NODE_ENV: development
-      PORT: "4000"
-      LOG_LEVEL: ${LOG_LEVEL:-debug}
-      CORS_ORIGIN: http://localhost:3000
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
-      REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+    environment: *backend-env
     ports:
       - "4000:4000"
     volumes:
@@ -52,6 +75,22 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      floci: { condition: service_healthy }
+
+  # Background jobs (BullMQ). Same image as backend; the backend runs migrations, not the worker.
+  worker:
+    build:
+      context: ./backend
+      target: dev
+    command: ["npm", "run", "dev:worker"]
+    environment: *backend-env
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    depends_on:
+      backend: { condition: service_started } # generates the Prisma client + migrates on start
+      redis: { condition: service_healthy }
+      floci: { condition: service_healthy }
 
   frontend:
     build:
@@ -72,3 +111,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+  flocidata:

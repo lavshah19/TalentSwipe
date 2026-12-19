@@ -1,6 +1,6 @@
 # TalentSwipe: Implementation Plan
 
-> Every task follows the existing backend pattern (`modules/<name>/{routes,controller,services,repository,validator}`, `catchAsync`, `validateBody`, `authMiddleware()`, `authorize()`). **Every estimate includes writing that task's tests.** Schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md). Design details: [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md).
+> Every task follows the existing backend pattern (`modules/<name>/{routes,controller,services,repository,validator}`, `catchAsync`, `validateBody`, `authMiddleware()`, `authorize()`) and the **code standards in [TECHNICAL_ARCHITECTURE.md §11](TECHNICAL_ARCHITECTURE.md#11-code-standards-every-task)**: proper module folders, one responsibility per file, DRY with the rule of three, no layer skipping. **Every estimate includes writing that task's tests.** Schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md). Design details: [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md).
 
 Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust & safety · 4 Engagement · 5 Platform & scale); no task is optional. Effort is in **ideal dev-days (d)**; the roadmap applies ×1.3 for realism. **Phase 1 tasks are listed by stage below; Phases 2–5 follow at the end.**
 
@@ -48,9 +48,10 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 - **Do:** add the `Notification` model + enum (TECHNICAL_ARCHITECTURE §3.2), migration. Add `getRecruiterContext(userId)` and `getCandidateId(userId)` helpers (throw 403 "Complete company setup" / 404 when missing).
 - **Accept:** migration applies cleanly on a fresh DB and on the existing dev DB · unit tests for both helpers.
 
-### T05 · Infra: floci, worker service, env (P0, 0.5d, deps: none)
+### T05 · Infra: floci, worker service, env ✅ (P0, 0.5d, deps: none)
 - **Do:** add a `floci` service to `docker-compose.dev.yml` + bucket creation. Add a `worker` service to both compose files (the prod one on `data` + an egress network). Add the new env vars to `config/env.ts` (zod) and the `.env*.example` files. Set the `PORT` default to 4000.
 - **Accept:** `docker compose -f docker-compose.dev.yml up` starts postgres, redis, floci, backend, worker (a stub that logs "worker ready") and frontend · missing required env → a clear startup error.
+- **Done note:** only the S3 vars were added (`S3_BUCKET` required, `S3_REGION`, `S3_ENDPOINT`, AWS keys optional). The LLM vars (`LLM_MODEL`, `LLM_API_KEY`, `EMBEDDING_MODEL`, `OPENAI_API_KEY`) move to T11/T12, once the chat provider is picked.
 
 ## Stage 1: Company
 
@@ -87,6 +88,7 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 - **Accept:** an enqueued test job is processed by the worker container · SIGTERM finishes the in-flight job before exit.
 
 ### T12 · Resume LangGraph pipeline (P0, 1.5d, deps: T10, T11, T07)
+- **Also:** add the LLM env vars to `config/env.ts`, the compose files and the `.env*.example` files (moved here from T05).
 - **Do:** `ai/models.ts`, `ai/schemas.ts`, `ai/resumeGraph.ts` (nodes: loadPdf → extractText → guardText → llmExtract → normalizeSkills → saveDraft → notify). Status transitions UPLOADED → PROCESSING → PROCESSED/FAILED. `UnrecoverableError` for no text. User-safe error messages.
 - **Accept:** with a fake chat model, a fixture PDF → `parsedData` matches the zod schema · an image-only PDF → FAILED without retries · a provider error is retried 3× then → FAILED · a manual run on 10 real resumes (record the results in the PR): ≥ 8 usable · p95 < 60s.
 

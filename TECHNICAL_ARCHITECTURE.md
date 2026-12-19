@@ -246,17 +246,18 @@ Then in TypeScript, for those ≤ 50 rows:
 ## 7. Frontend architecture
 
 - Next.js App Router, **client-side data fetching** (auth lives in httpOnly cookies on the API origin; same origin in prod via Caddy).
-- `lib/api.ts`: a `fetch` wrapper with `credentials: "include"`. On `401 TOKEN_EXPIRED` → `POST /auth/refresh-token` once → retry. One in-flight refresh at a time.
-- TanStack Query for server state (caching, invalidation after swipe/confirm, loading/error states). No global state library beyond a small auth context fed by `/auth/me`.
+- `lib/api-client.ts`: an axios instance (`withCredentials`). A response interceptor maps failures to `ApiError(status, message)` and, on `401 TOKEN_EXPIRED`, calls `POST /auth/refresh-token` once → retry. One in-flight refresh at a time.
+- TanStack Query for server state (caching, invalidation after swipe/confirm, loading/error states). The signed-in user is the `["auth","me"]` query (`useSession()`), not a separate store. Zustand only for client-only state (e.g. the swipe deck).
+- `src/proxy.ts`: optimistic redirects based on the session cookie; the real check is `/auth/me`. URLs live in `src/utils/path.ts`.
 - Route groups: `(auth)`, `(candidate)`, `(recruiter)`, `(admin)`. Each group layout checks the role from `/auth/me` and redirects otherwise.
-- Forms: native `<form>` + zod (the same schemas as the backend where practical). No form library.
+- Forms: react-hook-form + zod via `@hookform/resolvers` (the same rules as the backend where practical).
 - Swipe: pointer events + CSS transforms, **plus Left/Right buttons and ←/→ keys** (accessibility and desktop). No animation library.
 - Mobile-first Tailwind. Every page is designed at 375px first.
 
 ## 8. Infrastructure
 
 **Dev (`docker-compose.dev.yml`), add:**
-- `floci` service (S3 emulator) + a one-shot bucket-creation step.
+- `floci` service (S3 emulator, `FLOCI_STORAGE_MODE=persistent`). The bucket is created by an init hook, `infra/floci/create-bucket.sh`.
 - `worker` service: same build target `dev`, command `npm run dev:worker` (`tsx watch src/worker.ts`).
 
 **Prod (`docker-compose.yml`), add:**
@@ -279,7 +280,9 @@ Then in TypeScript, for those ≤ 50 rows:
 | `@tanstack/react-query` | frontend | Server-state caching and invalidation; replaces hand-written loading/refetch logic |
 | `@playwright/test` | frontend (dev, Phase 2) | E2E happy path + accessibility checks |
 
-Not added: an ORM for vectors, a form library, an animation library, a state manager, Redux, a UI kit, a separate AI service.
+Frontend (added with F01a): `axios`, `@tanstack/react-query`, `react-hook-form` + `@hookform/resolvers`, `zod`, `zustand` (client-only state).
+
+Not added: an ORM for vectors, an animation library, Redux, a UI kit, a separate AI service.
 
 ## 10. Later-phase additions (Phases 2–5)
 
@@ -340,3 +343,62 @@ Details and acceptance criteria are in IMPLEMENTATION_PLAN.md. This section list
 | Sentry SDK (or self-hosted equivalent), `@bull-board/express` | 5 | Error tracking, queue dashboard |
 | `@socket.io/redis-adapter` | 5 | Multiple API instances |
 | `autocannon` or k6 | 5 | Load testing |
+
+## 11. Code standards (every task)
+
+Goal: a new developer finds any piece of code by guessing its path, and every file is short enough to read in one sitting. These rules are checked in review, like tests.
+
+### 11.1 Backend folder structure
+
+```
+backend/src/
+  modules/<name>/                 one folder per feature (auth, company, job, ...)
+    routes/<name>.route.ts        paths + middleware chain only (auth, authorize, validateBody)
+    controller/<name>.controller.ts  read req → call service → send res. No business logic, no Prisma
+    services/<name>.service.ts    business rules, ownership checks, transactions. No req/res
+    repository/<name>.repository.ts  every Prisma/SQL query of the module, nothing else
+    validator/<name>.validator.ts zod schemas + their inferred input types
+    types/index.ts                module-only TypeScript types
+  config/      env (the only place that reads process.env), logger, redis, permissions
+  lib/         clients created once: prisma, s3, socket
+  middleware/  express middleware shared by modules
+  utils/       small pure helpers used by 2+ modules (cookies, jwt, ownership)
+  constant/    enums and fixed values
+  ai/, queue/  AI pipeline and BullMQ (see §2)
+```
+
+**Flow is one-way:** route → controller → service → repository → database. A layer never skips one (a controller never imports `prisma`) and never calls upward. Modules use each other through their **service** (e.g. `match` calls `NotificationService.create`), never through another module's repository or internals.
+
+### 11.2 Frontend folder structure
+
+```
+frontend/src/
+  app/                            routes only: thin page.tsx / layout.tsx that compose module components
+  modules/<name>/
+    api/<name>.api.ts             raw requests + query keys + useQuery/useMutation hooks
+    components/<Name>.tsx         one component per file, PascalCase
+    hooks/use<Thing>.ts           reusable logic for this module
+    schema/<name>.schema.ts       zod schemas for forms
+    store/<name>.store.ts         Zustand: client-only state (never a copy of server data)
+    types/index.ts
+  components/ui/                  shared presentational pieces (Button, Spinner) once 2+ modules need them
+  lib/                            app-wide clients: api-client (axios), query client
+  utils/                          paths and pure helpers
+  proxy.ts
+```
+
+Components never call axios directly: they use the module's `api` hooks. Server data lives in TanStack Query; Zustand is only for UI state such as the swipe deck.
+
+### 11.3 Rules
+
+| Rule | In practice |
+|---|---|
+| **Single responsibility** | One job per file, one component per file (tiny private helpers in the same file are fine). A file over ~200 lines, or one you can't describe in one sentence, gets split. |
+| **DRY** | Search `utils/`, `lib/` and the module before writing a helper. Logic written a **third** time gets extracted (rule of three); validation rules live in one zod schema; URLs come from `utils/path.ts`; env from `config/env.ts`. |
+| **KISS / YAGNI** (balances DRY) | No abstraction, option or layer until a real second use exists. Two things that merely look alike stay separate; a wrong shared abstraction is worse than a little repetition. |
+| **Naming** | Files `<name>.<layer>.ts` (backend), `PascalCase.tsx` components, `useX` hooks, `camelCase` functions, `SCREAMING_CASE` constants. Names say what, not how (`getRecruiterContext`, not `fetchData2`). |
+| **Types** | No `any`. The zod schema is the source of truth; types come from `z.infer`. Prisma's generated types for DB rows. |
+| **Errors** | Services throw `http-errors` (`createHttpError(404, ...)`); the global handler formats them. No try/catch just to rethrow. The frontend handles `ApiError` only. |
+| **Comments** | Explain *why*, not *what*. Deliberate shortcuts are marked `ponytail:` with their limit and upgrade path. |
+| **Tests** | One test file per module (`backend/test/<module>.test.ts`), testing behaviour through the API. |
+| **Definition of done** | Lint, typecheck, tests and build pass; the code follows this section; docs updated if the design changed. |

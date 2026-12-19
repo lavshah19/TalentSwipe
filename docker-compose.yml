@@ -66,7 +66,7 @@ services:
     <<: *hardening
     read_only: true
     tmpfs: [/tmp]
-    environment:
+    environment: &backend-env
       NODE_ENV: production
       PORT: "4000"
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -75,6 +75,11 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET is required}
+      S3_REGION: ${S3_REGION:?S3_REGION is required}
+      # leave both empty to use an IAM role instead of keys
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
     ports:
       - "127.0.0.1:4000:4000" # reverse proxy with TLS goes in front
     depends_on:
@@ -87,6 +92,24 @@ services:
       retries: 5
       start_period: 10s
     networks: [data, web]
+    logging: *logging
+
+  # Background jobs (BullMQ): same image as backend, different entrypoint. No ports.
+  worker:
+    build:
+      context: ./backend
+      target: runner
+    command: ["node", "dist/worker.js"]
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    tmpfs: [/tmp]
+    environment: *backend-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    # data is internal-only; egress lets the worker reach S3 and the LLM API
+    networks: [data, egress]
     logging: *logging
 
   frontend:
@@ -115,6 +138,7 @@ networks:
   data:
     internal: true # no outbound internet, no published ports
   web:
+  egress: # outbound internet for the worker, without joining the frontend's network
 
 volumes:
   pgdata:

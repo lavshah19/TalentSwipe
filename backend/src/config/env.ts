@@ -1,9 +1,13 @@
 import "dotenv/config";
 import { z } from "zod";
 
+// a non-empty string, with the same message whether it's missing or blank
+const required = (name: string) =>
+  z.string({ error: `${name} is required` }).min(1, `${name} is required`);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
-  PORT: z.coerce.number().int().positive().default(3000),
+  PORT: z.coerce.number().int().positive().default(4000), // 3000 is the Next.js frontend
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   // comma-separated list of allowed origins; empty = CORS disabled
   CORS_ORIGIN: z
@@ -20,8 +24,17 @@ const envSchema = z.object({
     error: "DATABASE_URL must be a postgres URL",
   }),
   REDIS_URL: z.url().default("redis://localhost:6379"),
-  JWT_SECRET: z.string().min(1, "JWT_SECRET is required"),
-  JWT_REFRESH_SECRET: z.string().min(1, "JWT_REFRESH_SECRET is required"),
+  JWT_SECRET: required("JWT_SECRET"),
+  JWT_REFRESH_SECRET: required("JWT_REFRESH_SECRET"),
+
+  // S3: floci in dev (S3_ENDPOINT set), real AWS in prod (S3_ENDPOINT unset).
+  // The AWS SDK reads AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY from the environment itself,
+  // and they're optional because an IAM role can supply credentials instead.
+  S3_BUCKET: required("S3_BUCKET"),
+  S3_REGION: z.string().min(1).default("us-east-1"),
+  S3_ENDPOINT: z.url().optional(),
+  // ponytail: LLM_MODEL / LLM_API_KEY / EMBEDDING_MODEL / OPENAI_API_KEY come with T11/T12,
+  // once the chat provider is picked. Required keys nobody has yet would only block startup.
 });
 
 const parsed = envSchema.safeParse(process.env);
