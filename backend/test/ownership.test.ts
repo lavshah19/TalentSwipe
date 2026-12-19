@@ -1,38 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../src/lib/prisma";
 import { SystemRoleName } from "../src/constant/role";
-import { getCandidateId, getRecruiterContext } from "../src/utils/ownership";
+import { getCandidateId } from "../src/utils/ownership";
 import { resetDb, signedInAs } from "./helpers";
 
 const userId = async (email: string) =>
   (await prisma.user.findUniqueOrThrow({ where: { email }, select: { id: true } })).id;
 
 beforeEach(resetDb);
-
-describe("getRecruiterContext", () => {
-  it("returns the recruiter's company once they have one", async () => {
-    await signedInAs(SystemRoleName.RECRUITER, "rec@test.dev");
-    const id = await userId("rec@test.dev");
-    const company = await prisma.company.create({ data: { name: "Acme", slug: "acme" } });
-    const recruiter = await prisma.recruiterProfile.create({
-      data: { userId: id, companyId: company.id, isCompanyAdmin: true },
-    });
-
-    expect(await getRecruiterContext(id)).toEqual({
-      recruiterId: recruiter.id,
-      companyId: company.id,
-      isCompanyAdmin: true,
-    });
-  });
-
-  it("throws 403 'Complete company setup' before the recruiter has a company", async () => {
-    await signedInAs(SystemRoleName.RECRUITER, "new@test.dev");
-    await expect(getRecruiterContext(await userId("new@test.dev"))).rejects.toMatchObject({
-      status: 403,
-      message: "Complete company setup",
-    });
-  });
-});
 
 describe("getCandidateId", () => {
   it("returns the profile id created at sign-up", async () => {

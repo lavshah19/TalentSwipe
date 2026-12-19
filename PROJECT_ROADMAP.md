@@ -85,7 +85,7 @@ Day 5 of each week = buffer/review (tests, refactor, deploy, demo). Task IDs ref
 | D3 ✅ | **F01a frontend auth pages** (moved up from W5): API client, login, register with role choice, logged-in placeholder page | Sign up / log in / log out in the browser against the real API |
 | D4 ✅ | T04 Notification model + ownership helpers · T05 floci, worker service, env vars | Migration applied; floci bucket reachable |
 | D5 | Buffer/review · Week-1 demo (in the browser now) | |
-| **W2 D1** | T06 Company API | Company tests pass |
+| **W2 D1** ✅ | T06 Company API | Company tests pass |
 | D2 | T07 skill normalization + autocomplete · T08 jobs (CRUD) | Draft job with skills saved |
 | D3 | T08 (publish/pause/close) · T09 candidate profile | Transitions tested |
 | D4 | T10 S3 resume upload | PDF in floci; Resume = UPLOADED |

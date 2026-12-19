@@ -55,10 +55,11 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 
 ## Stage 1: Company
 
-### T06 · Company API (P0, 1d, deps: T01, T04)
+### T06 · Company API ✅ (P0, 1d, deps: T01, T04)
 - **Endpoints:** `POST /api/companies` (creates Company + RecruiterProfile `isCompanyAdmin=true` in a transaction, slug from the name with a suffix on collision) · `GET /api/companies/me` · `PATCH /api/companies/me` (company admin only) · `GET /api/companies/:slug` (public summary).
 - **Accept:** a second `POST` by the same recruiter → 409 · a JOB_SEEKER → 403 · PATCH by a non-admin recruiter → 403 · slug is unique · soft-deleted companies aren't returned.
 - **Later:** logo upload is T29 (Phase 2; reuses `lib/s3.ts` from T10).
+- **Done note:** `getRecruiterContext` moved from `utils/ownership.ts` to `CompanyService` (the company module owns recruiter ↔ company). The slug is fixed at creation (renames keep links valid); `me` is reserved.
 
 ## Stage 2: Skills + jobs
 
