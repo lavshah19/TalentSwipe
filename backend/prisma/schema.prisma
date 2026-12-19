@@ -33,11 +33,12 @@ model User {
   role          Role           @relation(fields: [roleId], references: [id])
   refreshTokens RefreshToken[]
 
-  candidate  CandidateProfile?
-  recruiter  RecruiterProfile?
-  jobsPosted Job[]             @relation("JobPostedBy")
-  swipes     Swipe[]           @relation("SwipedBy")
-  messages   Message[]
+  candidate     CandidateProfile?
+  recruiter     RecruiterProfile?
+  jobsPosted    Job[]             @relation("JobPostedBy")
+  swipes        Swipe[]           @relation("SwipedBy")
+  messages      Message[]
+  notifications Notification[]
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -444,4 +445,29 @@ model Message {
 
   @@index([matchId, createdAt(sort: Desc)]) // paginate a conversation
   @@map("messages")
+}
+
+// ── Notifications ────────────────────────────────────────────────────────────
+// One row per in-app notification. The worker/API writes the row, then pushes it over
+// Socket.IO (T20). payload: { title, body, matchId?, jobId?, resumeId? }
+
+enum NotificationType {
+  RESUME_PROCESSED
+  RESUME_FAILED
+  NEW_MATCH
+  NEW_MESSAGE
+  STAGE_CHANGED
+}
+
+model Notification {
+  id        String           @id @default(uuid(7))
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  payload   Json
+  readAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("notifications")
 }
