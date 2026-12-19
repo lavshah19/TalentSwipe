@@ -262,7 +262,7 @@ Then in TypeScript, for those ≤ 50 rows:
 
 **Prod (`docker-compose.yml`), add:**
 - `worker` service: target `runner`, `CMD ["node","dist/worker.js"]`, same hardening. **Networks: `data` + an egress network** (`web` or a new `egress`). `data` is `internal: true`, so the worker can't reach the LLM API or S3 without this.
-- New env vars for backend + worker: `S3_BUCKET, S3_REGION, S3_ENDPOINT (dev only), AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, LLM_MODEL, LLM_API_KEY (provider-specific name), EMBEDDING_MODEL, OPENAI_API_KEY`. All are validated in `config/env.ts` (the existing zod pattern).
+- New env vars for backend + worker: `S3_BUCKET, S3_REGION, S3_ENDPOINT (dev only), AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, OPENAI_API_KEY, LLM_MODEL, EMBEDDING_MODEL`. OpenAI is the single AI provider (chat + embeddings), decided 2026-12-19. All are validated in `config/env.ts` (the existing zod pattern).
 - Caddy in front: `/api/*` and `/socket.io/*` → backend:4000, everything else → frontend:3000. One origin means no CORS or cookie-domain problems.
 - Backups: a nightly `pg_dump` cron to S3 (one shell line in crontab on the VPS).
 
@@ -274,7 +274,7 @@ Then in TypeScript, for those ≤ 50 rows:
 | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner` | backend | S3 put/get + presigned download |
 | `multer` (+ types) | backend | Multipart PDF upload with a size limit |
 | `unpdf` | backend | PDF → text, pure JS |
-| `@langchain/core`, `@langchain/langgraph`, `@langchain/openai` (+ the chat provider package) | backend | The chosen AI stack |
+| `@langchain/core`, `@langchain/langgraph`, `@langchain/openai` | backend | The chosen AI stack; OpenAI serves both chat and embeddings |
 | `socket.io` / `socket.io-client` | backend / frontend | Real-time |
 | `vitest`, `supertest` | backend (dev) | Tests (none exist today) |
 | `@tanstack/react-query` | frontend | Server-state caching and invalidation; replaces hand-written loading/refetch logic |
@@ -359,6 +359,7 @@ backend/src/
     repository/<name>.repository.ts  every Prisma/SQL query of the module, nothing else
     validator/<name>.validator.ts zod schemas + their inferred input types
     types/index.ts                module-only TypeScript types
+    constant/, utils/             optional: the module's fixed data and pure helpers (no I/O)
   config/      env (the only place that reads process.env), logger, redis, permissions
   lib/         clients created once: prisma, s3, socket
   middleware/  express middleware shared by modules

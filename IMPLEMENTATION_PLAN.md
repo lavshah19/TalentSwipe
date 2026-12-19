@@ -51,7 +51,7 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 ### T05 · Infra: floci, worker service, env ✅ (P0, 0.5d, deps: none)
 - **Do:** add a `floci` service to `docker-compose.dev.yml` + bucket creation. Add a `worker` service to both compose files (the prod one on `data` + an egress network). Add the new env vars to `config/env.ts` (zod) and the `.env*.example` files. Set the `PORT` default to 4000.
 - **Accept:** `docker compose -f docker-compose.dev.yml up` starts postgres, redis, floci, backend, worker (a stub that logs "worker ready") and frontend · missing required env → a clear startup error.
-- **Done note:** only the S3 vars were added (`S3_BUCKET` required, `S3_REGION`, `S3_ENDPOINT`, AWS keys optional). The LLM vars (`LLM_MODEL`, `LLM_API_KEY`, `EMBEDDING_MODEL`, `OPENAI_API_KEY`) move to T11/T12, once the chat provider is picked.
+- **Done note:** only the S3 vars were added (`S3_BUCKET` required, `S3_REGION`, `S3_ENDPOINT`, AWS keys optional). The AI vars (`OPENAI_API_KEY`, `LLM_MODEL`, `EMBEDDING_MODEL`) move to T12.
 
 ## Stage 1: Company
 
@@ -63,9 +63,10 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 
 ## Stage 2: Skills + jobs
 
-### T07 · Skill normalization + autocomplete (P0, 0.5d, deps: T03)
+### T07 · Skill normalization + autocomplete ✅ (P0, 0.5d, deps: T03)
 - **Do:** `normalizeSkill(name) → { name, slug }` (lowercase, trim, strip spaces/dots/dashes, a small alias map: `js→javascript`, `ts→typescript`, `node→nodejs`, `reactjs→react`, `postgres→postgresql`, `k8s→kubernetes`, …). `upsertSkills(names[])` returns ids. `GET /api/skills?q=` (prefix match, limit 10).
 - **Accept:** a unit test table: `"Node.js"`, `"node js"`, `"NodeJS"` → `nodejs` · autocomplete returns ≤ 10 results.
+- **Done note:** `modules/skill/` (aliases in `constant/skillAliases.ts`, pure `utils/normalizeSkill.ts`). `C++`/`C#`/`C` stay distinct (`cplusplus`/`csharp`/`c`). Autocomplete needs sign-in, searches the alias too (`js` → JavaScript) and puts exact matches first. `SkillService.upsertSkills(names)` is what T08/T12 call.
 
 ### T08 · Job management (P0, 1d, deps: T06, T07)
 - **Endpoints:** `POST /api/jobs` (DRAFT, with `skills: [{ name, isRequired, minYears? }]`) · `PATCH /api/jobs/:id` (replace skills in a transaction) · `POST /api/jobs/:id/{publish|pause|close}` · `GET /api/jobs/mine?status=` · `GET /api/jobs/:id`.
@@ -89,7 +90,7 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 - **Accept:** an enqueued test job is processed by the worker container · SIGTERM finishes the in-flight job before exit.
 
 ### T12 · Resume LangGraph pipeline (P0, 1.5d, deps: T10, T11, T07)
-- **Also:** add the LLM env vars to `config/env.ts`, the compose files and the `.env*.example` files (moved here from T05).
+- **Also:** add the AI env vars to `config/env.ts`, the compose files and the `.env*.example` files (moved here from T05): `OPENAI_API_KEY` (required in the worker), `LLM_MODEL`, `EMBEDDING_MODEL` (default `text-embedding-3-small`). **Provider decision (2026-12-19): OpenAI for both chat and embeddings, one key.**
 - **Do:** `ai/models.ts`, `ai/schemas.ts`, `ai/resumeGraph.ts` (nodes: loadPdf → extractText → guardText → llmExtract → normalizeSkills → saveDraft → notify). Status transitions UPLOADED → PROCESSING → PROCESSED/FAILED. `UnrecoverableError` for no text. User-safe error messages.
 - **Accept:** with a fake chat model, a fixture PDF → `parsedData` matches the zod schema · an image-only PDF → FAILED without retries · a provider error is retried 3× then → FAILED · a manual run on 10 real resumes (record the results in the PR): ≥ 8 usable · p95 < 60s.
 
