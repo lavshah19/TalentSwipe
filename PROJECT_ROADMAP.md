@@ -82,7 +82,7 @@ Day 5 of each week = buffer/review (tests, refactor, deploy, demo). Task IDs ref
 |---|---|---|
 | **W1 D1** ✅ | T01 permissions catalog + seed sync · T02 role-aware sign-up | A recruiter can register; RBAC tests pass |
 | D2 ✅ | T03 Vitest + Supertest, test DB, CI test job | `npm test` green (CI confirmed once the PR runs) |
-| D3 | **F01a frontend auth pages** (moved up from W5): API client, login, register with role choice, logged-in placeholder page | Sign up / log in / log out in the browser against the real API |
+| D3 ✅ | **F01a frontend auth pages** (moved up from W5): API client, login, register with role choice, logged-in placeholder page | Sign up / log in / log out in the browser against the real API |
 | D4 | T04 Notification model + ownership helpers · T05 floci, worker service, env vars | Migration applied; floci bucket reachable |
 | D5 | Buffer/review · Week-1 demo (in the browser now) | |
 | **W2 D1** | T06 Company API | Company tests pass |

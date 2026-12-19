@@ -144,15 +144,18 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 
 F01 is split so the auth pages ship in week 1 (the auth API already exists and is tested); the role-specific layouts wait until there are role-specific pages to put in them.
 
-#### F01a · Frontend auth pages (P0, 1d, deps: T02 ✅) · **Week 1, Day 3**
+#### F01a · Frontend auth pages ✅ (P0, 1d, deps: T02 ✅) · **Week 1, Day 3**
 - **Do:**
-  - `frontend/src/lib/api.ts`: a `fetch` wrapper with `credentials: "include"` and the base URL from `NEXT_PUBLIC_API_URL`. On `401 TOKEN_EXPIRED` it calls `POST /api/auth/refresh-token` once, then retries the original request; only one refresh runs at a time.
-  - TanStack Query provider in the root layout. `AuthProvider` loads the user from `GET /api/auth/me` and exposes `user`, `login`, `register` and `logout`.
+  - `frontend/src/lib/api-client.ts`: an axios instance (`withCredentials`, base URL from `NEXT_PUBLIC_API_URL`). A response interceptor turns every failure into `ApiError(status, message)` (status 0 = network) and, on `401 TOKEN_EXPIRED`, calls `POST /api/auth/refresh-token` once, then retries the original request; only one refresh runs at a time.
+  - Module layout `src/modules/auth/{api,components,hooks,schema,types}`. Forms use react-hook-form + zod (`@hookform/resolvers`).
+  - TanStack Query provider in the root layout. The signed-in user lives only in the query cache (`authKeys.me`): `useSession()` returns `{ user, status, error, retry }`; login/register/logout mutations write the cache directly. (Zustand stays installed for client-only state later, not for the user.)
+  - `src/proxy.ts`: optimistic redirects from the session cookie (no cookie → `/login?next=…`; cookie on `/login` or `/register` → `next` or `/home`). `<RequireAuth>` / `<GuestOnly>` do the real check via `/auth/me`. All URLs come from `src/utils/path.ts`; `safeNext()` only allows same-site paths.
   - `/login`: email + password, inline error message from the API, a link to register.
   - `/register`: full name, email, password, and a role choice: **"I'm hiring"** (RECRUITER) / **"I'm looking for a job"** (JOB_SEEKER). Shows the API's validation errors (422) and "email already registered" (409).
   - `/home`: a placeholder page showing "Signed in as <name> (<role>)" and a logout button. Logged-out visitors are sent to `/login`; logged-in visitors who open `/login` or `/register` are sent to `/home`.
   - Mobile-first: usable at 375px wide, inputs with labels, buttons at least 44px tall.
-- **Backend check (no code change expected):** dev compose already sets `CORS_ORIGIN=http://localhost:3000` with `credentials: true`; cookies are `sameSite=lax`, and `localhost:3000` and `localhost:4000` count as the same site, so the auth cookies work in dev. If running the backend outside Docker, set `CORS_ORIGIN` in `backend/.env`.
+- **Backend change:** an invalid access token (forged, old secret) now clears both auth cookies, so the proxy can't loop `/login` ↔ `/home`.
+- **Backend check:** dev compose already sets `CORS_ORIGIN=http://localhost:3000` with `credentials: true`; cookies are `sameSite=lax`, and `localhost:3000` and `localhost:4000` count as the same site, so the auth cookies work in dev. If running the backend outside Docker, set `CORS_ORIGIN` in `backend/.env`.
 - **Accept:**
   - Register as a recruiter and as a job seeker in the browser; each lands on `/home` showing the right role.
   - Refreshing the page keeps you logged in (user restored from `/auth/me`).

@@ -67,8 +67,8 @@ An AI-powered, two-sided hiring marketplace where recruiters discover candidates
 ## Status
 
 - Done: Prisma + PostgreSQL, full domain schema + migrations (company, job, resume, skills, swipe, match, message, pgvector), JWT auth, authorization, demo user seeding (`backend/`).
-- Done (Week 1): T01 role permissions · T02 recruiter/job-seeker sign-up · T03 test setup (Vitest + Supertest, 13 tests, CI job).
-- Next: F01a frontend auth pages, then T04 + T05. Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
+- Done (Week 1): T01 role permissions · T02 recruiter/job-seeker sign-up · T03 test setup (Vitest + Supertest, CI job) · F01a frontend auth (login, register, proxy redirects, silent token refresh).
+- Next: T04 + T05. Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
 
 ## Roadmap / feature ideas
 
