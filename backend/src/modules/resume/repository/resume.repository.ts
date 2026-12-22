@@ -1,4 +1,5 @@
 import { prisma } from "../../../lib/prisma.js";
+import { Prisma } from "../../../generated/prisma/client.js";
 
 // What the candidate sees about an upload. rawText/parsedData stay server-side.
 export const resumeSummarySelect = {
@@ -31,6 +32,55 @@ export class ResumeRepository {
       select: resumeSummarySelect,
       orderBy: { createdAt: "desc" },
     });
+  }
+
+  // ---- used by the resume-parse worker ----
+
+  static async findForProcessing(id: string) {
+    return prisma.resume.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        status: true,
+        s3Key: true,
+        checksum: true,
+        candidateId: true,
+        candidate: { select: { userId: true } },
+      },
+    });
+  }
+
+  static async markProcessing(id: string) {
+    await prisma.resume.update({
+      where: { id },
+      data: { status: "PROCESSING", attempts: { increment: 1 }, error: null },
+    });
+  }
+
+  // An earlier upload of the very same file by the same candidate that was already parsed.
+  static async findParsedDuplicate(candidateId: string, checksum: string, excludeId: string) {
+    return prisma.resume.findFirst({
+      where: {
+        candidateId,
+        checksum,
+        id: { not: excludeId },
+        status: "PROCESSED",
+        parsedData: { not: Prisma.DbNull },
+      },
+      select: { rawText: true, parsedData: true },
+      orderBy: { processedAt: "desc" },
+    });
+  }
+
+  static async saveDraft(id: string, rawText: string | null, parsedData: Prisma.InputJsonValue) {
+    await prisma.resume.update({
+      where: { id },
+      data: { status: "PROCESSED", rawText, parsedData, processedAt: new Date(), error: null },
+    });
+  }
+
+  static async markFailed(id: string, error: string) {
+    await prisma.resume.update({ where: { id }, data: { status: "FAILED", error } });
   }
 
   // Scoped by candidate: someone else's resume id simply isn't found.

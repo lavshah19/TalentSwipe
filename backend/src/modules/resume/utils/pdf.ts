@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { extractText, getDocumentProxy } from "unpdf";
 
 // Every PDF starts with "%PDF-". The browser-sent mime type and file name can be anything,
 // so this is the check we trust.
@@ -15,4 +16,11 @@ export function cleanFileName(name: string) {
     .trim()
     .slice(0, 255);
   return cleaned || "resume.pdf";
+}
+
+// All text of a PDF, pages joined. A scanned (image-only) PDF gives "" (no OCR yet, T5x).
+export async function extractPdfText(file: Uint8Array): Promise<string> {
+  const pdf = await getDocumentProxy(file);
+  const { text } = await extractText(pdf, { mergePages: true });
+  return text.trim();
 }

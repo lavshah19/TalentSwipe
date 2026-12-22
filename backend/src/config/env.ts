@@ -5,6 +5,9 @@ import { z } from "zod";
 const required = (name: string) =>
   z.string({ error: `${name} is required` }).min(1, `${name} is required`);
 
+// An empty value counts as unset: docker compose passes "" for `${VAR:-}` when VAR isn't set.
+const optional = () => z.preprocess((v) => (v === "" ? undefined : v), z.string().optional());
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000), // 3000 is the Next.js frontend
@@ -36,8 +39,11 @@ const envSchema = z.object({
   // Host the browser uses for presigned download links. Only differs from S3_ENDPOINT in Docker
   // dev (containers reach floci as http://floci:4566, the browser as http://localhost:4566).
   S3_PUBLIC_ENDPOINT: z.url().optional(),
-  // ponytail: LLM_MODEL / LLM_API_KEY / EMBEDDING_MODEL / OPENAI_API_KEY come with T11/T12,
-  // once the chat provider is picked. Required keys nobody has yet would only block startup.
+  // AI (OpenAI for chat + embeddings). Only the worker calls OpenAI, so these are optional here
+  // and the worker checks them at startup (assertAiConfigured in ai/models.ts).
+  OPENAI_API_KEY: optional(),
+  LLM_MODEL: optional(),
+  EMBEDDING_MODEL: z.string().min(1).default("text-embedding-3-small"),
 });
 
 const parsed = envSchema.safeParse(process.env);

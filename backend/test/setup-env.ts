@@ -20,5 +20,10 @@ delete process.env.S3_PUBLIC_ENDPOINT;
 process.env.AWS_ACCESS_KEY_ID ??= "test"; // floci accepts any credentials
 process.env.AWS_SECRET_ACCESS_KEY ??= "test";
 
+// Never call OpenAI from tests (they use a fake model). A fake key means a forgotten mock fails
+// with an auth error instead of spending real credit, even if .env holds a real key.
+process.env.OPENAI_API_KEY = "sk-test-not-a-real-key";
+process.env.LLM_MODEL = "fake-model";
+
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = process.env.TEST_LOG_LEVEL ?? "silent";

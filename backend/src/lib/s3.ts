@@ -20,6 +20,12 @@ export async function putObject(key: string, body: Buffer, contentType: string) 
   );
 }
 
+export async function getObjectBytes(key: string): Promise<Uint8Array> {
+  const object = await s3.send(new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
+  if (!object.Body) throw new Error(`S3 object ${key} has no body`);
+  return object.Body.transformToByteArray();
+}
+
 // A short-lived link to download a private object, saved under `fileName`.
 export async function presignDownload(key: string, fileName: string, expiresInSeconds: number) {
   const command = new GetObjectCommand({

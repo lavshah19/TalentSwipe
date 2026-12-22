@@ -5,7 +5,7 @@ import { queueConnection } from "../src/queue/connection";
 import { QUEUE, enqueueEmbed, enqueueResumeParse } from "../src/queue/queues";
 import { startWorkers } from "../src/queue/startWorkers";
 import { processResumeParse } from "../src/queue/workers/resumeParse.worker";
-import { resetDb, signedInAs } from "./helpers";
+import { resetDb, signedInAs, waitForJobState } from "./helpers";
 
 // Swap the stub for a slow fake, to see what the worker does while a job is running.
 vi.mock("../src/queue/workers/resumeParse.worker", () => ({ processResumeParse: vi.fn() }));
@@ -14,15 +14,7 @@ const slowParse = vi.mocked(processResumeParse);
 const resumeQueue = new Queue(QUEUE.resumeParse, { connection: queueConnection });
 let workers: Worker[] = [];
 
-async function waitForState(jobId: string, state: string, timeoutMs = 5000) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const job = await resumeQueue.getJob(jobId);
-    if ((await job?.getState()) === state) return;
-    await new Promise((r) => setTimeout(r, 25));
-  }
-  throw new Error(`job ${jobId} never reached "${state}"`);
-}
+const waitForState = (jobId: string, state: string) => waitForJobState(resumeQueue, jobId, state);
 
 beforeEach(async () => {
   await resetDb();

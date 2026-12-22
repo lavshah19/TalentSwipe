@@ -17,6 +17,10 @@ x-backend-env: &backend-env
   S3_PUBLIC_ENDPOINT: http://localhost:4566 # how the browser does (presigned download links)
   AWS_ACCESS_KEY_ID: test # floci accepts any credentials
   AWS_SECRET_ACCESS_KEY: test
+  # AI (worker only; the worker exits with a clear message if these are missing)
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  LLM_MODEL: ${LLM_MODEL:-}
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
 
 services:
   postgres:

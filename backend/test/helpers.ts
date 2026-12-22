@@ -1,3 +1,4 @@
+import type { Queue } from "bullmq";
 import request from "supertest";
 import { afterAll } from "vitest";
 import app from "../src/app";
@@ -37,6 +38,22 @@ export async function recruiterWithCompany(email = "admin@test.dev", name = "Acm
     res.body as { data: { company: { id: string; name: string; slug: string } } }
   ).data;
   return { agent, company };
+}
+
+// Polls a BullMQ job until it reaches `state` (e.g. "completed", "failed").
+export async function waitForJobState(
+  queue: Queue,
+  jobId: string,
+  state: string,
+  timeoutMs = 8000,
+) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const job = await queue.getJob(jobId);
+    if ((await job?.getState()) === state) return job!;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  throw new Error(`job ${jobId} never reached "${state}"`);
 }
 
 afterAll(async () => {

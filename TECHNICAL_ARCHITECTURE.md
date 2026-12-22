@@ -49,8 +49,8 @@ backend/src/
     ...              Phase 2–5 modules: see §10
   ai/
     models.ts        getChatModel(), getEmbeddings(): the only place the provider is named
-    schemas.ts       zod schemas for resume extraction
-    resumeGraph.ts   LangGraph StateGraph
+    resume/          schema, prompt, cleanExtraction, extractResume, normalizeDraftSkills,
+                     resumeGraph (LangGraph StateGraph)
     embedText.ts     builds the text that gets embedded for a candidate / job
     score.ts         final score + matched/missing skills
   queue/
