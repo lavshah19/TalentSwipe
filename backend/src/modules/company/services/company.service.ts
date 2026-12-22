@@ -25,6 +25,11 @@ export class CompanyService {
     };
   }
 
+  // Everyone who works a company's jobs: they all get its match/message notifications.
+  static async listRecruiterUserIds(companyId: string) {
+    return CompanyRepository.listRecruiterUserIds(companyId);
+  }
+
   static async create(userId: string, input: CreateCompanyInput) {
     if (await CompanyRepository.findRecruiterByUserId(userId)) {
       throw createHttpError(409, "You already belong to a company");

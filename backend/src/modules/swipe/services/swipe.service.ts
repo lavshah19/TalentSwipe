@@ -16,7 +16,8 @@ export class SwipeService {
   // sees both rows, and the unique constraint keeps a single match.
   static async swipe(userId: string, input: SwipeInput) {
     const { candidateId, side } = await SwipeService.resolveSide(userId, input);
-    const { score } = await FeedService.scorePair(candidateId, input.jobId);
+    const explanation = await FeedService.scorePair(candidateId, input.jobId);
+    const { score } = explanation;
 
     await SwipeRepository.upsert({
       candidateId,
@@ -31,7 +32,7 @@ export class SwipeService {
     if (!(await SwipeRepository.isRight(candidateId, input.jobId, OTHER_SIDE[side]))) {
       return { matched: false };
     }
-    const { matchId } = await MatchService.createIfAbsent(candidateId, input.jobId, score);
+    const { matchId } = await MatchService.createIfAbsent(candidateId, input.jobId, explanation);
     return { matched: true, matchId };
   }
 

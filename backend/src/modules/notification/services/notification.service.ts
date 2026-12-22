@@ -16,4 +16,12 @@ export class NotificationService {
   static async create(userId: string, type: NotificationType, payload: NotificationPayload) {
     return NotificationRepository.create(userId, type, { ...payload });
   }
+
+  static async createForEach(
+    userIds: string[],
+    type: NotificationType,
+    payload: NotificationPayload,
+  ) {
+    await Promise.all(userIds.map((userId) => NotificationService.create(userId, type, payload)));
+  }
 }

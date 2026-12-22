@@ -23,6 +23,14 @@ export class CompanyRepository {
     });
   }
 
+  static async listRecruiterUserIds(companyId: string) {
+    const rows = await prisma.recruiterProfile.findMany({
+      where: { companyId },
+      select: { userId: true },
+    });
+    return rows.map((row) => row.userId);
+  }
+
   static async findById(id: string) {
     return prisma.company.findFirst({ where: { id, ...notDeleted } });
   }
