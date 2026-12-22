@@ -3,10 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { compareSkills, matchScore } from "../src/ai/score";
 import { SystemRoleName } from "../src/constant/role";
 import { prisma } from "../src/lib/prisma";
-import { CandidateService } from "../src/modules/candidate/services/candidate.service";
-import { SkillService } from "../src/modules/skill/services/skill.service";
 import { EmbeddingRepository } from "../src/modules/embedding/repository/embedding.repository";
-import { recruiterWithCompany, resetDb, signedInAs, userIdOf } from "./helpers";
+import { confirmedCandidate, openJob, recruiterWithCompany, resetDb, signedInAs } from "./helpers";
 
 // Tiny hand-made "embeddings": unit vectors in 1536 dims. Cosine similarity of
 // axis(0) vs mix(0.9, 1) ≈ 0.9 (close), axis(0) vs axis(2) = 0 (unrelated).
@@ -34,62 +32,26 @@ const itemsOf = <T>(res: { body: unknown }) => (res.body as { data: { items: T[]
 
 let recruiter: TestAgent;
 
-async function openJob(
+async function openJobWith(
   title: string,
   skills: string[],
   vector: number[] | null,
   extra: object = {},
 ) {
-  const res = await recruiter
-    .post("/api/jobs")
-    .send({
-      title,
-      description: `${title} role`,
-      employmentType: "FULL_TIME",
-      workMode: "REMOTE",
-      experienceLevel: "MID",
-      location: "Kathmandu",
-      skills: skills.map((name) => ({ name, isRequired: true })),
-      ...extra,
-    })
-    .expect(201);
-  const { id } = (res.body as { data: { job: { id: string } } }).data.job;
-  await recruiter.post(`/api/jobs/${id}/publish`).expect(200);
+  const id = await openJob(recruiter, title, skills, extra);
   if (vector) await EmbeddingRepository.upsert("job", id, vector, "fake");
   return id;
 }
 
-// A job seeker with a confirmed profile: skills, an active resume, optionally an embedding.
 async function candidate(
   email: string,
   skills: string[],
   vector: number[] | null,
   openToWork = true,
 ) {
-  const agent = await signedInAs(SystemRoleName.JOB_SEEKER, email);
-  const id = await CandidateService.getCandidateId(await userIdOf(email));
-  const resume = await prisma.resume.create({
-    data: {
-      candidateId: id,
-      s3Key: `resumes/${id}/cv.pdf`,
-      fileName: "cv.pdf",
-      mimeType: "application/pdf",
-      sizeBytes: 1,
-      status: "PROCESSED",
-    },
-  });
-  const skillRows = await SkillService.upsertSkills(skills); // normalized like the app does
-  await prisma.candidateProfile.update({
-    where: { id },
-    data: {
-      headline: `${skills[0]} developer`,
-      openToWork,
-      activeResumeId: resume.id,
-      skills: { create: skillRows.map((s) => ({ skillId: s.id })) },
-    },
-  });
-  if (vector) await EmbeddingRepository.upsert("candidate", id, vector, "fake");
-  return { agent, id };
+  const result = await confirmedCandidate(email, skills, openToWork);
+  if (vector) await EmbeddingRepository.upsert("candidate", result.id, vector, "fake");
+  return result;
 }
 
 const swipe = (
@@ -106,8 +68,8 @@ beforeEach(async () => {
 
 describe("GET /api/feed/jobs", () => {
   it("ranks the React job above the Java job for a React dev, with the skill explanation", async () => {
-    const javaJob = await openJob("Java Developer", ["Java", "Spring"], BACKEND_JAVA);
-    const reactJob = await openJob("React Developer", ["React", "TypeScript"], NEAR_FRONTEND);
+    const javaJob = await openJobWith("Java Developer", ["Java", "Spring"], BACKEND_JAVA);
+    const reactJob = await openJobWith("React Developer", ["React", "TypeScript"], NEAR_FRONTEND);
     const { agent } = await candidate("dev@test.dev", ["React"], FRONTEND);
 
     const items = itemsOf<FeedItem>(await agent.get("/api/feed/jobs").expect(200));
@@ -119,13 +81,13 @@ describe("GET /api/feed/jobs", () => {
 
   it("never shows swiped, closed, paused, draft or deleted jobs, or jobs whose recruiter passed", async () => {
     const { agent, id: me } = await candidate("dev@test.dev", ["React"], FRONTEND);
-    const visible = await openJob("Visible", ["React"], NEAR_FRONTEND);
-    const likedIt = await openJob("Liked", ["React"], NEAR_FRONTEND);
-    const passedIt = await openJob("Passed", ["React"], NEAR_FRONTEND);
-    const recruiterPassed = await openJob("Recruiter passed", ["React"], NEAR_FRONTEND);
-    const closed = await openJob("Closed", ["React"], NEAR_FRONTEND);
-    const paused = await openJob("Paused", ["React"], NEAR_FRONTEND);
-    const deleted = await openJob("Deleted", ["React"], NEAR_FRONTEND);
+    const visible = await openJobWith("Visible", ["React"], NEAR_FRONTEND);
+    const likedIt = await openJobWith("Liked", ["React"], NEAR_FRONTEND);
+    const passedIt = await openJobWith("Passed", ["React"], NEAR_FRONTEND);
+    const recruiterPassed = await openJobWith("Recruiter passed", ["React"], NEAR_FRONTEND);
+    const closed = await openJobWith("Closed", ["React"], NEAR_FRONTEND);
+    const paused = await openJobWith("Paused", ["React"], NEAR_FRONTEND);
+    const deleted = await openJobWith("Deleted", ["React"], NEAR_FRONTEND);
     await recruiter
       .post("/api/jobs")
       .send({
@@ -150,8 +112,8 @@ describe("GET /api/feed/jobs", () => {
   });
 
   it("works without any embeddings (cold start): skill overlap decides", async () => {
-    const javaJob = await openJob("Java Developer", ["Java"], null);
-    const reactJob = await openJob("React Developer", ["React", "Node"], null);
+    const javaJob = await openJobWith("Java Developer", ["Java"], null);
+    const reactJob = await openJobWith("React Developer", ["React", "Node"], null);
     const { agent } = await candidate("new@test.dev", ["React", "Node"], null);
 
     const items = itemsOf<FeedItem>(await agent.get("/api/feed/jobs").expect(200));
@@ -160,8 +122,8 @@ describe("GET /api/feed/jobs", () => {
   });
 
   it("filters by work mode, level and location (location is plain text, not a pattern)", async () => {
-    const remote = await openJob("Remote", ["React"], NEAR_FRONTEND);
-    const onsite = await openJob("Onsite", ["React"], NEAR_FRONTEND, {
+    const remote = await openJobWith("Remote", ["React"], NEAR_FRONTEND);
+    const onsite = await openJobWith("Onsite", ["React"], NEAR_FRONTEND, {
       workMode: "ONSITE",
       location: "Pokhara",
     });
@@ -185,7 +147,7 @@ describe("GET /api/feed/jobs", () => {
 
 describe("GET /api/jobs/:id/feed", () => {
   it("puts candidates who liked the job first, then by fit; anonymous cards", async () => {
-    const jobId = await openJob("React Developer", ["React"], FRONTEND);
+    const jobId = await openJobWith("React Developer", ["React"], FRONTEND);
     const best = await candidate("best@test.dev", ["React"], NEAR_FRONTEND);
     const fan = await candidate("fan@test.dev", ["Java"], BACKEND_JAVA);
     await swipe(fan.id, jobId, "CANDIDATE", "RIGHT");
@@ -203,7 +165,7 @@ describe("GET /api/jobs/:id/feed", () => {
   });
 
   it("never shows hidden, unconfirmed, already-swiped or not-interested candidates", async () => {
-    const jobId = await openJob("React Developer", ["React"], FRONTEND);
+    const jobId = await openJobWith("React Developer", ["React"], FRONTEND);
     const shown = await candidate("shown@test.dev", ["React"], NEAR_FRONTEND);
     await candidate("hidden@test.dev", ["React"], NEAR_FRONTEND, false);
     const swiped = await candidate("swiped@test.dev", ["React"], NEAR_FRONTEND);
@@ -219,7 +181,7 @@ describe("GET /api/jobs/:id/feed", () => {
   });
 
   it("only for the company's own OPEN job", async () => {
-    const jobId = await openJob("React Developer", ["React"], null);
+    const jobId = await openJobWith("React Developer", ["React"], null);
     const { agent: other } = await recruiterWithCompany("other@test.dev", "Other Co");
     await other.get(`/api/jobs/${jobId}/feed`).expect(404);
 

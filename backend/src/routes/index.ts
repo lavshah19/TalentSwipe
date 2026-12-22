@@ -7,6 +7,7 @@ import jobRoute from "../modules/job/routes/job.route.js";
 import candidateRoute from "../modules/candidate/routes/candidate.route.js";
 import resumeRoute from "../modules/resume/routes/resume.route.js";
 import feedRoute, { jobFeedRouter } from "../modules/feed/routes/feed.route.js";
+import swipeRoute from "../modules/swipe/routes/swipe.route.js";
 
 interface Route {
   path: string;
@@ -22,6 +23,7 @@ const routes: Route[] = [
   { path: "/candidates/me/resumes", route: resumeRoute },
   { path: "/candidates", route: candidateRoute },
   { path: "/feed", route: feedRoute },
+  { path: "/swipes", route: swipeRoute },
 ];
 routes.forEach((route) => {
   router.use(route.path, route.route);

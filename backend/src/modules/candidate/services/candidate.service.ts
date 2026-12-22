@@ -19,6 +19,19 @@ export class CandidateService {
     return candidate.id;
   }
 
+  // null = this user isn't a job seeker (recruiters have no candidate profile).
+  static async findCandidateId(userId: string): Promise<string | null> {
+    return (await CandidateRepository.findIdByUserId(userId))?.id ?? null;
+  }
+
+  // The candidate a recruiter swipes on: must exist and be open to work.
+  static async getSwipeableCandidate(candidateId: string) {
+    const candidate = await CandidateRepository.findSwipeInfo(candidateId);
+    if (!candidate) throw notACandidate();
+    if (!candidate.openToWork) throw createHttpError(409, "This candidate isn't open to work");
+    return candidate;
+  }
+
   static async getMyProfile(userId: string) {
     const profile = await CandidateRepository.findProfileByUserId(userId);
     if (!profile) throw notACandidate();

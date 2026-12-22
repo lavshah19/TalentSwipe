@@ -40,6 +40,18 @@ function scoreAndSort<T extends { id: string }, C>(
 }
 
 export class FeedService {
+  // The score and skill explanation of one pair, the same numbers its feed card shows. Stored on
+  // the swipe (T17) and the match (T18).
+  static async scorePair(candidateId: string, jobId: string) {
+    const [similarity, jobSkills, slugs] = await Promise.all([
+      FeedRepository.pairSimilarity(candidateId, jobId),
+      FeedRepository.findJobSkills(jobId),
+      FeedRepository.findCandidateSkillSlugs(candidateId),
+    ]);
+    const { matchedSkills, missingSkills, coverage } = compareSkills(jobSkills, slugs);
+    return { score: matchScore(similarity, coverage), matchedSkills, missingSkills };
+  }
+
   // The job seeker's swipe deck.
   static async jobsForCandidate(userId: string, filters: JobFeedQuery) {
     const candidateId = await CandidateService.getCandidateId(userId);

@@ -1,4 +1,5 @@
 import type { Queue } from "bullmq";
+import type TestAgent from "supertest/lib/agent";
 import request from "supertest";
 import { afterAll } from "vitest";
 import app from "../src/app";
@@ -7,6 +8,8 @@ import redis from "../src/config/redis";
 import { closeQueues } from "../src/queue/queues";
 import type { SignupRole } from "../src/modules/auth/validator/auth.validator";
 import { SystemRoleName } from "../src/constant/role";
+import { CandidateService } from "../src/modules/candidate/services/candidate.service";
+import { SkillService } from "../src/modules/skill/services/skill.service";
 
 export const PASSWORD = "Password123!";
 
@@ -38,6 +41,58 @@ export async function recruiterWithCompany(email = "admin@test.dev", name = "Acm
     res.body as { data: { company: { id: string; name: string; slug: string } } }
   ).data;
   return { agent, company };
+}
+
+// A published (OPEN) job of the recruiter's company. `skills` are all required.
+export async function openJob(
+  recruiter: TestAgent,
+  title: string,
+  skills: string[],
+  extra: object = {},
+) {
+  const res = await recruiter
+    .post("/api/jobs")
+    .send({
+      title,
+      description: `${title} role`,
+      employmentType: "FULL_TIME",
+      workMode: "REMOTE",
+      experienceLevel: "MID",
+      location: "Kathmandu",
+      skills: skills.map((name) => ({ name, isRequired: true })),
+      ...extra,
+    })
+    .expect(201);
+  const { id } = (res.body as { data: { job: { id: string } } }).data.job;
+  await recruiter.post(`/api/jobs/${id}/publish`).expect(200);
+  return id;
+}
+
+// A job seeker with a confirmed profile (the rows confirm would write): skills + active resume.
+export async function confirmedCandidate(email: string, skills: string[], openToWork = true) {
+  const agent = await signedInAs(SystemRoleName.JOB_SEEKER, email);
+  const id = await CandidateService.getCandidateId(await userIdOf(email));
+  const resume = await prisma.resume.create({
+    data: {
+      candidateId: id,
+      s3Key: `resumes/${id}/cv.pdf`,
+      fileName: "cv.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 1,
+      status: "PROCESSED",
+    },
+  });
+  const skillRows = await SkillService.upsertSkills(skills); // normalized like the app does
+  await prisma.candidateProfile.update({
+    where: { id },
+    data: {
+      headline: `${skills[0]} developer`,
+      openToWork,
+      activeResumeId: resume.id,
+      skills: { create: skillRows.map((s) => ({ skillId: s.id })) },
+    },
+  });
+  return { agent, id };
 }
 
 // Polls a BullMQ job until it reaches `state` (e.g. "completed", "failed").

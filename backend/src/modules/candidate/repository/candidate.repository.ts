@@ -38,6 +38,13 @@ export class CandidateRepository {
     return prisma.candidateProfile.findUnique({ where: { userId }, select: { id: true } });
   }
 
+  static async findSwipeInfo(id: string) {
+    return prisma.candidateProfile.findUnique({
+      where: { id },
+      select: { id: true, userId: true, openToWork: true },
+    });
+  }
+
   static async findForEmbedding(id: string) {
     return prisma.candidateProfile.findUnique({
       where: { id },

@@ -91,6 +91,21 @@ export class JobService {
     return toJobResponse(job);
   }
 
+  // A job someone can swipe on: it must exist and be OPEN. Drafts are 404 to everyone but the
+  // owning company; the recruiter side checks ownership first with getOwned().
+  static async getOpenJob(jobId: string) {
+    const job = await JobRepository.findById(jobId);
+    if (!job || job.status === JobStatus.DRAFT) throw createHttpError(404, "Job not found");
+    assertOpen(job.status);
+    return job;
+  }
+
+  static async getOwnedOpenJob(userId: string, jobId: string) {
+    const job = await JobService.findOwnedOrThrow(userId, jobId);
+    assertOpen(job.status);
+    return job;
+  }
+
   // For the embed worker. null = deleted, or a draft (drafts are never matched).
   static async findForEmbedding(jobId: string): Promise<JobEmbedSource | null> {
     const job = await JobRepository.findById(jobId);
@@ -129,6 +144,12 @@ async function resolveSkills(inputs: JobSkillInput[]): Promise<JobSkillRow[]> {
     });
   }
   return [...rows.values()];
+}
+
+function assertOpen(status: JobStatus) {
+  if (status !== JobStatus.OPEN) {
+    throw createHttpError(409, `This job is ${status.toLowerCase()}, not open`);
+  }
 }
 
 function assertSalaryRange(min?: number | null, max?: number | null) {

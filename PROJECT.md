@@ -72,7 +72,8 @@ An AI-powered, two-sided hiring marketplace where recruiters discover candidates
 · T13 review + confirm API (+ resume retry).
 · T14 embeddings.
 · T15 recommendation feeds.
-- Next: T17 swipe + match. AI provider: OpenAI (chat + embeddings, one key). Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
+· T17 swipe + mutual match.
+- Next: T18 match APIs + notifications. AI provider: OpenAI (chat + embeddings, one key). Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
 
 ## Roadmap / feature ideas
 

@@ -125,6 +125,23 @@ export class FeedRepository {
     });
   }
 
+  // Similarity of one candidate/job pair; null if either has no embedding yet.
+  static async pairSimilarity(candidateId: string, jobId: string) {
+    const rows = await prisma.$queryRaw<{ similarity: number }[]>`
+      SELECT 1 - (je.embedding <=> ce.embedding) AS similarity
+      FROM ai.job_embeddings je, ai.candidate_embeddings ce
+      WHERE je.job_id = ${jobId} AND ce.candidate_id = ${candidateId}`;
+    return rows[0]?.similarity ?? null;
+  }
+
+  static async findJobSkills(jobId: string) {
+    const rows = await prisma.jobSkill.findMany({
+      where: { jobId },
+      select: { isRequired: true, skill: { select: { name: true, slug: true } } },
+    });
+    return rows.map(({ isRequired, skill }) => ({ ...skill, isRequired }));
+  }
+
   static async findCandidateSkillSlugs(candidateId: string) {
     const rows = await prisma.candidateSkill.findMany({
       where: { candidateId },

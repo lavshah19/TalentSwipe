@@ -121,10 +121,11 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 
 ## Stage 6: Swipe, match, pipeline
 
-### T17 · Swipe + mutual match (P0, 1d, deps: T15)
+### T17 · Swipe + mutual match ✅ (P0, 1d, deps: T15)
 - **Endpoints:** `POST /api/swipes` with `{ jobId, direction }` (candidate) or `{ jobId, candidateId, direction }` (recruiter; side inferred from role).
 - **Do:** validate (job OPEN; candidate `openToWork`; the recruiter owns the job), upsert the swipe (with `score` and `swipedById`), the match algorithm from TECHNICAL_ARCHITECTURE §3.3. Response `{ matched: boolean, matchId? }`.
 - **Accept:** a repeated swipe is idempotent (it updates direction, no duplicate row) · **concurrency test:** both sides RIGHT via `Promise.all` × 20 runs → exactly 1 Match every time · LEFT never matches · swiping on a CLOSED job → 409.
+- **Done note:** `modules/swipe/` + a minimal `modules/match/` (createIfAbsent via `createManyAndReturn({ skipDuplicates })` = ON CONFLICT DO NOTHING RETURNING). The side comes from the user's profile (job seekers have a CandidateProfile, recruiters don't); sending the other role's fields → 422. `Swipe.score` and `Match.score` come from `FeedService.scorePair`, the same numbers as the feed card. Draft/unknown job → 404, PAUSED/CLOSED → 409; the openToWork check applies to recruiter swipes. Swiping again when already matched returns the same match. Test helpers `openJob`/`confirmedCandidate` moved to `test/helpers.ts`.
 
 ### T18 · Match APIs + notifications (P0, 0.5d, deps: T17, T04)
 - **Endpoints:** `GET /api/matches` (the candidate's matches, or for a recruiter `?jobId=` and `?stage=`), `GET /api/matches/:id` (includes deterministic `explanation` { matchedSkills, missingSkills, score }).
