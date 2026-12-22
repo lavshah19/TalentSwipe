@@ -111,10 +111,11 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 - **Accept:** a fake-embeddings test writes a 1536-dim row · re-running is idempotent · deleting a job/candidate cascades the embedding row.
 - **Done note:** `ai/embedText.ts` (pure text builders), `getEmbeddings()` in `ai/models.ts`, `modules/embedding/` (service + raw-SQL repository; vector upsert and `embeddedAt` in one transaction). Skipped without an API call: deleted rows, draft jobs, empty candidate profiles. Triggers only fire for fields that are in the embedding text (`EMBEDDED_FIELDS`), so toggling `openToWork` or `openings` costs nothing. A wrong vector size fails the job instead of writing. Shared `requestEmbed()` logs instead of failing the request when Redis is down. Not done: no live OpenAI embedding call was made (tests use a fake).
 
-### T15 · Recommendation feeds (P0, 1.5d, deps: T14)
+### T15 · Recommendation feeds ✅ (P0, 1.5d, deps: T14)
 - **Endpoints:** `GET /api/feed/jobs?workMode=&experienceLevel=&location=` (candidate) · `GET /api/jobs/:id/feed` (recruiter, own OPEN job). Each item has `{ job|candidate summary, score (0–100), matchedSkills[], missingSkills[], interestedInYou? }`.
 - **Do:** the SQL from TECHNICAL_ARCHITECTURE §4.4, `ai/score.ts`, boost candidates who already swiped right in the recruiter feed, the cold-start fallback.
 - **Accept:** swiped jobs, CLOSED/PAUSED/DRAFT jobs and soft-deleted jobs never appear · `openToWork=false` candidates never appear · a candidate without an embedding still gets results · the fixture "React dev" ranks a React job above a Java job · p95 < 300ms with 1k jobs/1k candidates seeded.
+- **Done note:** `modules/feed/` (read-model repository with the ranking SQL, service, both routes; `/api/jobs/:id/feed` is a second router from the feed module) + `ai/score.ts`. One query per feed: exact cosine with LEFT JOINs, so a missing embedding on either side falls back to skill overlap + recency (no separate cold-start path). Also hidden: jobs whose recruiter already passed on the candidate, and candidates who passed on the job; recruiter feed requires `openToWork` + a confirmed resume, and cards carry no name/email. Similarity is stretched from 0.2–0.7 to 0–1 before the 70/30 weighting (calibration knobs in `ai/score.ts`). Measured with a one-off benchmark (1k jobs, 1k candidates, random vectors): p95 ≈ 60ms for both feeds. No pagination: swiped cards drop out, so refetching gives the next 20.
 
 ### T16 · AI job description extraction → Phase 2 (see the Phase 2 section)
 

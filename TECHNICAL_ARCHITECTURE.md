@@ -196,7 +196,8 @@ Then in TypeScript, for those ≤ 50 rows:
 - `matchedSkills`, `missingSkills` come from the `JobSkill` ⨝ `CandidateSkill` slug join. **This is the match explanation on the card: deterministic, free, instant.**
 - Recruiter feed: candidates who already **swiped RIGHT on this job are boosted to the top** (badge "Interested in this job"). This is what produces matches early.
 - **Cold start:** no embedding yet → fall back to skill-overlap count + recency. The feed never comes back empty because of a missing embedding.
-- *Ceiling:* HNSW + `WHERE` filters is post-filtering. Fine at MVP scale. If filtered feeds start returning too few rows, enable pgvector 0.8 `SET hnsw.iterative_scan = relaxed_order`.
+- *As built (T15):* the query LEFT JOINs both embeddings and orders by `similarity DESC NULLS LAST, skill overlap, recency`. That is an exact scan (no HNSW), exact with filters and ~60ms p95 at 1k×1k. Past ~50k open jobs, order by the distance alone to use the HNSW index (and `SET hnsw.iterative_scan = relaxed_order` for filtered feeds).
+- Raw cosine is stretched from 0.2–0.7 to 0–1 before weighting (`ai/score.ts`), so a good match doesn't display as 45%.
 - The score shown at swipe time is stored in `Swipe.score`, and copied to `Match.score` on match.
 
 **Phase 2 (T19):** an LLM one-paragraph "why this fits" summary, generated **once per match** (queue `match-explain`) into `Match.explanation.summary`. It's never generated per feed card.

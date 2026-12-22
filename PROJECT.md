@@ -71,7 +71,8 @@ An AI-powered, two-sided hiring marketplace where recruiters discover candidates
 - Done (Week 2): T06 Company API · T07 skill normalization + autocomplete · T08 job management · T09 candidate profile · T10 resume upload to S3 · T11 BullMQ queues + worker · T12 resume AI pipeline (code + tests; real-resume check pending).
 · T13 review + confirm API (+ resume retry).
 · T14 embeddings.
-- Next: T15 recommendation feeds. AI provider: OpenAI (chat + embeddings, one key). Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
+· T15 recommendation feeds.
+- Next: T17 swipe + match. AI provider: OpenAI (chat + embeddings, one key). Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
 
 ## Roadmap / feature ideas
 
