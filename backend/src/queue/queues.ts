@@ -1,4 +1,5 @@
 import { Queue, type JobsOptions } from "bullmq";
+import { logger } from "../config/logger";
 import { queueConnection } from "./connection";
 
 // Queue names and the data each job carries. Jobs carry ids only: workers re-read the
@@ -65,6 +66,16 @@ export const enqueueResumeParse = (resumeId: string) =>
 
 export const enqueueEmbed = (kind: EmbedJob["kind"], id: string) =>
   addUnique(QUEUE.embed, { kind, id }, `${kind}-${id}`);
+
+// For callers that run after a DB commit: the user's change is already saved, so a Redis outage
+// must not turn it into an error. The next edit queues it again.
+export async function requestEmbed(kind: EmbedJob["kind"], id: string) {
+  try {
+    await enqueueEmbed(kind, id);
+  } catch (err) {
+    logger.error({ err, kind, id }, "Could not enqueue embed");
+  }
+}
 
 export async function closeQueues() {
   await Promise.all([...queues.values()].map((q) => q.close()));

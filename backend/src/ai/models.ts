@@ -1,4 +1,4 @@
-import { ChatOpenAI } from "@langchain/openai";
+import { ChatOpenAI, OpenAIEmbeddings } from "@langchain/openai";
 import { env } from "../config/env";
 
 // The only file that knows the AI provider. Everything else asks for "a chat model".
@@ -19,5 +19,19 @@ export function getChatModel() {
     // BullMQ already retries the whole job with backoff; retrying inside too would multiply calls.
     maxRetries: 0,
     timeout: 90_000,
+  });
+}
+
+// Must match vector(1536) in the ai.*_embeddings tables (migration embeddings_ai_schema).
+export const EMBEDDING_DIMENSIONS = 1536;
+
+export function getEmbeddings() {
+  assertAiConfigured();
+  return new OpenAIEmbeddings({
+    model: env.EMBEDDING_MODEL,
+    apiKey: env.OPENAI_API_KEY,
+    dimensions: EMBEDDING_DIMENSIONS,
+    maxRetries: 0, // BullMQ retries the job
+    timeout: 30_000,
   });
 }

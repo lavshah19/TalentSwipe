@@ -1,5 +1,4 @@
-import { logger } from "../../../config/logger.js";
-import { enqueueEmbed } from "../../../queue/queues.js";
+import { requestEmbed } from "../../../queue/queues.js";
 import { ResumeService } from "../../resume/services/resume.service.js";
 import { SkillService } from "../../skill/services/skill.service.js";
 import { CandidateRepository } from "../repository/candidate.repository.js";
@@ -20,12 +19,7 @@ export class ProfileConfirmService {
     const data = toConfirmedProfileData(input, skillRows, (name) => SkillService.slugOf(name));
     await CandidateRepository.replaceConfirmedProfile(candidateId, data);
 
-    // After commit (§3.3). If Redis is down the profile is still saved; the next edit re-embeds.
-    try {
-      await enqueueEmbed("candidate", candidateId);
-    } catch (err) {
-      logger.error({ err, candidateId }, "Could not enqueue embed:candidate");
-    }
+    await requestEmbed("candidate", candidateId); // after commit (§3.3)
     return CandidateService.getMyProfile(userId);
   }
 }

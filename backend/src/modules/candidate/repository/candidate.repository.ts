@@ -38,6 +38,23 @@ export class CandidateRepository {
     return prisma.candidateProfile.findUnique({ where: { userId }, select: { id: true } });
   }
 
+  static async findForEmbedding(id: string) {
+    return prisma.candidateProfile.findUnique({
+      where: { id },
+      select: {
+        headline: true,
+        summary: true,
+        experienceLevel: true,
+        yearsOfExperience: true,
+        skills: { select: { skill: { select: { name: true } } } },
+        experiences: {
+          select: { title: true, company: true },
+          orderBy: [{ endDate: { sort: "desc", nulls: "first" } }, { startDate: "desc" }],
+        },
+      },
+    });
+  }
+
   static async findProfileByUserId(userId: string) {
     return prisma.candidateProfile.findUnique({
       where: { userId },

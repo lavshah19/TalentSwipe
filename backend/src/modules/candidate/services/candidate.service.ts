@@ -1,7 +1,12 @@
 import createHttpError from "http-errors";
+import type { CandidateEmbedSource } from "../../../ai/embedText.js";
+import { requestEmbed } from "../../../queue/queues.js";
 import { CandidateRepository } from "../repository/candidate.repository.js";
 import { toCandidateProfileResponse } from "../utils/toCandidateProfileResponse.js";
 import type { UpdateCandidateProfileInput } from "../validator/candidate.validator.js";
+
+// Profile fields that are part of the embedding text (ai/embedText.ts): editing one re-embeds.
+const EMBEDDED_FIELDS = ["headline", "summary", "experienceLevel"] as const;
 
 const notACandidate = () => createHttpError(404, "Candidate profile not found");
 
@@ -21,8 +26,21 @@ export class CandidateService {
   }
 
   static async updateMyProfile(userId: string, input: UpdateCandidateProfileInput) {
-    await CandidateService.getCandidateId(userId); // 404 instead of a Prisma "record not found"
-    // ponytail: headline/summary feed the embedding; enqueue embed:candidate here in T14.
-    return toCandidateProfileResponse(await CandidateRepository.updateByUserId(userId, input));
+    const candidateId = await CandidateService.getCandidateId(userId); // 404, not a Prisma error
+    const profile = await CandidateRepository.updateByUserId(userId, input);
+    if (EMBEDDED_FIELDS.some((field) => field in input))
+      await requestEmbed("candidate", candidateId);
+    return toCandidateProfileResponse(profile);
+  }
+
+  // For the embed worker. null = the candidate no longer exists.
+  static async findForEmbedding(candidateId: string): Promise<CandidateEmbedSource | null> {
+    const c = await CandidateRepository.findForEmbedding(candidateId);
+    if (!c) return null;
+    return {
+      ...c,
+      yearsOfExperience: c.yearsOfExperience === null ? null : Number(c.yearsOfExperience),
+      skills: c.skills.map((s) => s.skill.name),
+    };
   }
 }

@@ -1,4 +1,6 @@
 import createHttpError from "http-errors";
+import type { JobEmbedSource } from "../../../ai/embedText.js";
+import { requestEmbed } from "../../../queue/queues.js";
 import { JobStatus, type Prisma } from "../../../generated/prisma/client.js";
 import { CompanyService } from "../../company/services/company.service.js";
 import { SkillService } from "../../skill/services/skill.service.js";
@@ -6,6 +8,9 @@ import { JOB_TRANSITIONS, type JobAction } from "../constant/jobTransitions.js";
 import { JobRepository, type JobSkillRow } from "../repository/job.repository.js";
 import { toJobResponse } from "../utils/toJobResponse.js";
 import type { CreateJobInput, JobSkillInput, UpdateJobInput } from "../validator/job.validator.js";
+
+// Job fields that are part of the embedding text (ai/embedText.ts).
+const EMBEDDED_FIELDS = ["title", "description", "experienceLevel", "workMode", "skills"] as const;
 
 // Recruiter endpoints are scoped by the recruiter's company: another company's job is a 404,
 // never a 403, so ids of other companies' jobs don't leak.
@@ -32,8 +37,12 @@ export class JobService {
     // A live job must stay publishable.
     if (job.status === JobStatus.OPEN && skillRows) assertHasRequiredSkill(skillRows);
 
-    // ponytail: an edited OPEN job needs a fresh embedding; enqueue embed:job here in T14.
-    return toJobResponse(await JobRepository.update(job.id, fields, skillRows));
+    const updated = await JobRepository.update(job.id, fields, skillRows);
+    // Only live jobs are matched; a draft is embedded when it's published.
+    if (job.status === JobStatus.OPEN && EMBEDDED_FIELDS.some((field) => field in input)) {
+      await requestEmbed("job", job.id);
+    }
+    return toJobResponse(updated);
   }
 
   static async changeStatus(userId: string, jobId: string, action: JobAction) {
@@ -49,7 +58,6 @@ export class JobService {
       assertSalaryRange(job.salaryMin, job.salaryMax);
       assertHasRequiredSkill(job.skills);
       data.publishedAt = job.publishedAt ?? now; // re-opening a paused job keeps the first date
-      // ponytail: enqueue embed:job here in T14 (no-op until the queue exists).
     }
     if (action === "close") data.closedAt = now;
 
@@ -57,6 +65,7 @@ export class JobService {
     if (!(await JobRepository.transition(job.id, job.companyId, rule.from, data))) {
       throw createHttpError(409, "The job was changed by someone else, please reload");
     }
+    if (action === "publish") await requestEmbed("job", job.id); // after the commit
     return JobService.getOwned(userId, job.id);
   }
 
@@ -80,6 +89,16 @@ export class JobService {
       if (ctx?.companyId !== job.companyId) throw createHttpError(404, "Job not found");
     }
     return toJobResponse(job);
+  }
+
+  // For the embed worker. null = deleted, or a draft (drafts are never matched).
+  static async findForEmbedding(jobId: string): Promise<JobEmbedSource | null> {
+    const job = await JobRepository.findById(jobId);
+    if (!job || job.status === JobStatus.DRAFT) return null;
+    return {
+      ...job,
+      skills: job.skills.map((s) => ({ name: s.skill.name, isRequired: s.isRequired })),
+    };
   }
 
   private static async findOwnedOrThrow(userId: string, jobId: string) {

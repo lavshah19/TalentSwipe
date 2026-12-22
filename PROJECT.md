@@ -70,7 +70,8 @@ An AI-powered, two-sided hiring marketplace where recruiters discover candidates
 - Done (Week 1): T01 role permissions · T02 recruiter/job-seeker sign-up · T03 test setup (Vitest + Supertest, CI job) · F01a frontend auth (login, register, proxy redirects, silent token refresh) · T04 notifications table + ownership helpers · T05 floci (local S3), worker process, S3 env vars.
 - Done (Week 2): T06 Company API · T07 skill normalization + autocomplete · T08 job management · T09 candidate profile · T10 resume upload to S3 · T11 BullMQ queues + worker · T12 resume AI pipeline (code + tests; real-resume check pending).
 · T13 review + confirm API (+ resume retry).
-- Next: T14 embeddings. AI provider: OpenAI (chat + embeddings, one key). Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
+· T14 embeddings.
+- Next: T15 recommendation feeds. AI provider: OpenAI (chat + embeddings, one key). Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
 
 ## Roadmap / feature ideas
 

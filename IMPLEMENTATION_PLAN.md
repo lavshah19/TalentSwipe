@@ -106,9 +106,10 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 
 ## Stage 5: Embeddings + feeds
 
-### T14 · Embeddings (P0, 1d, deps: T11, T13, T08)
+### T14 · Embeddings ✅ (P0, 1d, deps: T11, T13, T08)
 - **Do:** `ai/embedText.ts`, the `embed` worker (upsert into `ai.*_embeddings` via `$executeRaw`, set `embeddedAt`). Wire the triggers: candidate confirm or profile edit, job publish or OPEN-job edit.
 - **Accept:** a fake-embeddings test writes a 1536-dim row · re-running is idempotent · deleting a job/candidate cascades the embedding row.
+- **Done note:** `ai/embedText.ts` (pure text builders), `getEmbeddings()` in `ai/models.ts`, `modules/embedding/` (service + raw-SQL repository; vector upsert and `embeddedAt` in one transaction). Skipped without an API call: deleted rows, draft jobs, empty candidate profiles. Triggers only fire for fields that are in the embedding text (`EMBEDDED_FIELDS`), so toggling `openToWork` or `openings` costs nothing. A wrong vector size fails the job instead of writing. Shared `requestEmbed()` logs instead of failing the request when Redis is down. Not done: no live OpenAI embedding call was made (tests use a fake).
 
 ### T15 · Recommendation feeds (P0, 1.5d, deps: T14)
 - **Endpoints:** `GET /api/feed/jobs?workMode=&experienceLevel=&location=` (candidate) · `GET /api/jobs/:id/feed` (recruiter, own OPEN job). Each item has `{ job|candidate summary, score (0–100), matchedSkills[], missingSkills[], interestedInYou? }`.
