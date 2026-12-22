@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import createHttpError from "http-errors";
 import { logger } from "../../../config/logger.js";
+import type { ResumeDraft } from "../../../ai/resume/schema.js";
+import { ResumeStatus } from "../../../generated/prisma/client.js";
 import { presignDownload, putObject } from "../../../lib/s3.js";
 import { enqueueResumeParse } from "../../../queue/queues.js";
 import { CandidateService } from "../../candidate/services/candidate.service.js";
@@ -30,7 +32,7 @@ export class ResumeService {
     });
 
     // After the commit, never inside it (§3.3). If Redis is down the upload still succeeds and the
-    // resume stays UPLOADED. ponytail: a "retry processing" endpoint re-enqueues it (T13).
+    // resume stays UPLOADED; POST :id/retry re-enqueues it.
     try {
       await enqueueResumeParse(resume.id);
     } catch (err) {
@@ -46,6 +48,29 @@ export class ResumeService {
   static async getMine(userId: string, resumeId: string) {
     const { s3Key: _key, ...resume } = await ResumeService.findOwnedOrThrow(userId, resumeId);
     return resume;
+  }
+
+  // The AI draft, for the review screen and for confirm (T13). 409 until processing has finished.
+  static async getDraft(userId: string, resumeId: string) {
+    const candidateId = await CandidateService.getCandidateId(userId);
+    const resume = await ResumeRepository.findDraft(resumeId, candidateId);
+    if (!resume) throw createHttpError(404, "Resume not found");
+    if (resume.status !== ResumeStatus.PROCESSED || !resume.parsedData) {
+      throw createHttpError(409, "This resume hasn't been processed yet");
+    }
+    return { candidateId, draft: resume.parsedData as unknown as ResumeDraft };
+  }
+
+  // Run processing again for a FAILED resume, or one stuck in UPLOADED (e.g. Redis was down).
+  static async retry(userId: string, resumeId: string) {
+    const resume = await ResumeService.findOwnedOrThrow(userId, resumeId);
+    if (resume.status !== ResumeStatus.FAILED && resume.status !== ResumeStatus.UPLOADED) {
+      throw createHttpError(409, "Only a failed or unprocessed resume can be retried");
+    }
+    // Reset first, then enqueue: the worker may start at once and must not be overwritten.
+    const updated = await ResumeRepository.resetForRetry(resumeId);
+    await enqueueResumeParse(resumeId);
+    return updated;
   }
 
   // ponytail: owner only for now; recruiters with a match get access in T18.

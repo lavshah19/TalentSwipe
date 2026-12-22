@@ -83,6 +83,21 @@ export class ResumeRepository {
     await prisma.resume.update({ where: { id }, data: { status: "FAILED", error } });
   }
 
+  static async findDraft(id: string, candidateId: string) {
+    return prisma.resume.findFirst({
+      where: { id, candidateId },
+      select: { status: true, parsedData: true },
+    });
+  }
+
+  static async resetForRetry(id: string) {
+    return prisma.resume.update({
+      where: { id },
+      data: { status: "UPLOADED", error: null },
+      select: resumeSummarySelect,
+    });
+  }
+
   // Scoped by candidate: someone else's resume id simply isn't found.
   static async findOwned(id: string, candidateId: string) {
     return prisma.resume.findFirst({

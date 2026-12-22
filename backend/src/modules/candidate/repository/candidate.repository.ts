@@ -1,5 +1,6 @@
 import { prisma } from "../../../lib/prisma.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
+import type { ConfirmedProfileData } from "../utils/toConfirmedProfileData.js";
 import type { UpdateCandidateProfileInput } from "../validator/candidate.validator.js";
 
 const resumeSummarySelect = {
@@ -41,6 +42,21 @@ export class CandidateRepository {
     return prisma.candidateProfile.findUnique({
       where: { userId },
       include: candidateProfileInclude,
+    });
+  }
+
+  // All or nothing: a failure anywhere leaves the previous profile exactly as it was.
+  static async replaceConfirmedProfile(candidateId: string, data: ConfirmedProfileData) {
+    const withCandidate = <T>(rows: T[]) => rows.map((row) => ({ ...row, candidateId }));
+    await prisma.$transaction(async (tx) => {
+      const where = { candidateId };
+      await tx.candidateSkill.deleteMany({ where });
+      await tx.workExperience.deleteMany({ where });
+      await tx.education.deleteMany({ where });
+      await tx.candidateSkill.createMany({ data: withCandidate(data.skills) });
+      await tx.workExperience.createMany({ data: withCandidate(data.experiences) });
+      await tx.education.createMany({ data: withCandidate(data.educations) });
+      await tx.candidateProfile.update({ where: { id: candidateId }, data: data.profile });
     });
   }
 

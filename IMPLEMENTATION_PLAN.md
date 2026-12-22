@@ -99,9 +99,10 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 - **Accept:** with a fake chat model, a fixture PDF → `parsedData` matches the zod schema · an image-only PDF → FAILED without retries · a provider error is retried 3× then → FAILED · a manual run on 10 real resumes (record the results in the PR): ≥ 8 usable · p95 < 60s.
 - **Done note:** code in `ai/models.ts` + `ai/resume/` (one file per step) and `modules/resume/services/resumeProcessing.service.ts`; minimal `modules/notification` (row only, live push in T20). `OPENAI_API_KEY`/`LLM_MODEL` are optional for the API and checked when the worker starts. Identical re-uploads reuse `parsedData` (no LLM call). Skills are upserted into the shared list, but nothing reaches the profile before confirm (T13). Tests use a fake model and generated PDFs. **Still open:** the 10-real-resume run, which needs a real key and real resumes.
 
-### T13 · Review + confirm API (P0, 1d, deps: T12)
+### T13 · Review + confirm API ✅ (P0, 1d, deps: T12)
 - **Do:** `GET /api/candidates/me/resumes/:id/draft` (returns `parsedData`) · `POST /api/candidates/me/profile/confirm` with the edited payload (the same zod shape, server-validated). One transaction: replace experiences/educations/skills (`source` = `MANUAL` if the user edited the item, otherwise `AI`; the client sends a flag), update the profile fields, set `activeResumeId`. After commit, enqueue `embed:candidate`.
 - **Accept:** confirm is atomic (a forced failure mid-way leaves the old data intact) · confirming someone else's resume → 404 · confirm while the resume isn't PROCESSED → 409.
+- **Done note:** also `POST /api/candidates/me/resumes/:id/retry` (FAILED or stuck UPLOADED → re-queued, 202). Per-item flag is `edited`; duplicate skill names merge (higher years, MANUAL wins). Confirm replaces headline/summary/location/yearsOfExperience/experienceLevel; `preferredWorkMode`/`openToWork` stay with PATCH /me. Queue fix: re-adding a job id whose previous job already finished now works (the finished job is removed first); before, BullMQ silently ignored it for 24h/7d.
 
 ## Stage 5: Embeddings + feeds
 

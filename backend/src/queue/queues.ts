@@ -46,13 +46,25 @@ function getQueue<N extends QueueName>(name: N): Queue<QueuePayloads[N]> {
   return queue as Queue<QueuePayloads[N]>;
 }
 
-// The jobId dedupes: enqueuing the same resume twice while one is waiting adds nothing.
+// One job per id: adding an id that is still waiting or running adds nothing (duplicates collapse).
+// A *finished* job keeps its id until it's trimmed (24h / 7 days), and BullMQ would silently
+// ignore the add, so it is removed first: retrying a failed resume or re-embedding works.
+// ponytail: an add while the same id is running is dropped, so an edit made mid-run can miss
+// that run. Use BullMQ deduplication with `replace` if that ever shows up in practice.
+async function addUnique<N extends QueueName>(name: N, data: QueuePayloads[N], jobId: string) {
+  const queue: Queue = getQueue(name); // the data type is already checked by the signature
+  const existing = await queue.getJob(jobId);
+  const state = await existing?.getState();
+  if (state === "completed" || state === "failed") await existing!.remove();
+  return queue.add(name, data, { jobId });
+}
+
 // (BullMQ forbids ":" in custom ids, hence "-".)
 export const enqueueResumeParse = (resumeId: string) =>
-  getQueue(QUEUE.resumeParse).add("parse", { resumeId }, { jobId: `resume-${resumeId}` });
+  addUnique(QUEUE.resumeParse, { resumeId }, `resume-${resumeId}`);
 
 export const enqueueEmbed = (kind: EmbedJob["kind"], id: string) =>
-  getQueue(QUEUE.embed).add("embed", { kind, id }, { jobId: `${kind}-${id}` });
+  addUnique(QUEUE.embed, { kind, id }, `${kind}-${id}`);
 
 export async function closeQueues() {
   await Promise.all([...queues.values()].map((q) => q.close()));

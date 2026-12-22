@@ -23,6 +23,20 @@ export const ResumeController = {
     res.status(StatusCodes.OK).json({ success: true, data: { resume } });
   },
 
+  getDraft: async (req: Request, res: Response) => {
+    const { id } = req.params as ResumeIdParams;
+    const { draft } = await ResumeService.getDraft(req.user.id, id);
+    res.status(StatusCodes.OK).json({ success: true, data: { resumeId: id, draft } });
+  },
+
+  retry: async (req: Request, res: Response) => {
+    const { id } = req.params as ResumeIdParams;
+    const resume = await ResumeService.retry(req.user.id, id);
+    res
+      .status(StatusCodes.ACCEPTED)
+      .json({ success: true, message: "Resume queued for processing", data: { resume } });
+  },
+
   download: async (req: Request, res: Response) => {
     const { id } = req.params as ResumeIdParams;
     const data = await ResumeService.getDownloadUrl(req.user.id, id);

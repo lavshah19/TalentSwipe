@@ -25,6 +25,26 @@ router.post(
 router.get("/", authorize("resume", "read"), catchAsync(ResumeController.listMine));
 /** GET :id: one upload and its processing status. 200 { resume } · 404 */
 router.get("/:id", authorize("resume", "read"), withId, catchAsync(ResumeController.getMine));
+/**
+ * GET :id/draft: what the AI read from the resume, for the review screen. 200 { resumeId, draft }
+ * where draft = { headline, summary, location, yearsOfExperience, experienceLevel,
+ *   skills: { name, slug, years }[], experiences: { company, title, location, startDate, endDate,
+ *   description }[], educations: { institution, degree, fieldOfStudy, startDate, endDate, grade }[] }
+ * Dates are "YYYY-MM" or null (endDate null = current). 404 · 409 not processed yet
+ */
+router.get(
+  "/:id/draft",
+  authorize("resume", "read"),
+  withId,
+  catchAsync(ResumeController.getDraft),
+);
+/** POST :id/retry: process a FAILED (or stuck UPLOADED) resume again. 202 { resume } · 404 · 409 */
+router.post(
+  "/:id/retry",
+  authorize("resume", "create"),
+  withId,
+  catchAsync(ResumeController.retry),
+);
 /** GET :id/download: a 5-minute presigned link. 200 { url, expiresAt } · 404 */
 router.get(
   "/:id/download",
