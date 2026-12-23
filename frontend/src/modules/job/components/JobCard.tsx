@@ -42,6 +42,14 @@ export function JobCard({ job }: { job: Job }) {
         </ul>
       )}
       <div className="flex flex-wrap gap-2">
+        {job.status === "OPEN" && (
+          <Link
+            href={paths.recruiter.discover.getHref(job.id)}
+            className="flex h-10 items-center rounded-lg bg-violet-600 px-3 text-sm font-semibold text-white hover:bg-violet-700"
+          >
+            Find candidates
+          </Link>
+        )}
         {job.status !== "CLOSED" && (
           <Link href={paths.recruiter.editJob.getHref(job.id)} className={`${buttonClass} flex items-center`}>
             Edit

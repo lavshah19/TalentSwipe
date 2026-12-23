@@ -27,6 +27,11 @@ export const paths = {
       getHref: (status?: string) => (status ? `/recruiter/jobs?status=${status}` : "/recruiter/jobs"),
     },
     newJob: { path: "/recruiter/jobs/new", label: "New job", getHref: () => "/recruiter/jobs/new" },
+    discover: {
+      path: "/recruiter/jobs/[id]/discover",
+      label: "Find candidates",
+      getHref: (id: string) => `/recruiter/jobs/${id}/discover`,
+    },
     editJob: { path: "/recruiter/jobs/[id]/edit", label: "Edit job", getHref: (id: string) => `/recruiter/jobs/${id}/edit` },
     matches: { path: "/recruiter/matches", label: "Matches", getHref: () => "/recruiter/matches" },
     company: { path: "/recruiter/company", label: "Company", getHref: () => "/recruiter/company" },

@@ -77,8 +77,8 @@ An AI-powered, two-sided hiring marketplace where recruiters discover candidates
 · T20 Socket.IO + live notifications.
 · T21 chat.
 · T22 recruitment pipeline.
-· F01b role layouts + guards · F02 candidate onboarding + resume review · F03 recruiter company + jobs (branch feature/frontend-mvp).
-- Next: F04 swipe deck. AI provider: OpenAI (chat + embeddings, one key). Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
+· F01b role layouts + guards · F02 candidate onboarding + resume review · F03 recruiter company + jobs · F04 swipe deck (branch feature/frontend-mvp).
+- Next: F05 matches, chat, notifications. AI provider: OpenAI (chat + embeddings, one key). Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
 
 ## Roadmap / feature ideas
 
