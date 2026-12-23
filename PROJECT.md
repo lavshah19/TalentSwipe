@@ -76,7 +76,8 @@ An AI-powered, two-sided hiring marketplace where recruiters discover candidates
 · T18 match APIs + notifications.
 · T20 Socket.IO + live notifications.
 · T21 chat.
-- Next: T22 recruitment pipeline (T19 LLM match summary is Phase 2). AI provider: OpenAI (chat + embeddings, one key). Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
+· T22 recruitment pipeline.
+- Next: frontend (F-tasks), or T19 LLM match summary (Phase 2). AI provider: OpenAI (chat + embeddings, one key). Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
 
 ## Roadmap / feature ideas
 

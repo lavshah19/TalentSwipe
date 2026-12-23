@@ -133,10 +133,11 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 - **Accept:** a non-participant → 404 · both sides see the match.
 - **Done note:** `modules/match/` (list, detail, `findForParticipant` reused by chat in T21). The explanation `{ score, matchedSkills, missingSkills }` is written in the same insert as the match. Only the request that created the match notifies (no duplicates on re-swipe); notification errors are logged, never fail the swipe. The candidate's name becomes visible to the recruiter once matched. Recruiters without a company → 403.
 
-### T22 · Recruitment pipeline (P0, 0.5d, deps: T18)
+### T22 · Recruitment pipeline ✅ (P0, 0.5d, deps: T18)
 - **Endpoint:** `PATCH /api/matches/:id/stage` `{ stage, expectedStage }`.
 - **Transitions:** recruiter: `MATCHED→SCREENING→INTERVIEW→OFFER→HIRED` (forward one step or skip forward), any non-terminal stage → `REJECTED`. Candidate: any non-terminal stage → `WITHDRAWN`. `HIRED/REJECTED/WITHDRAWN` are terminal. Notify the other party (`STAGE_CHANGED`).
 - **Accept:** a full transition-table unit test · stale `expectedStage` → 409 · a candidate can't set HIRED.
+- **Done note:** rules in `match/constant/matchStages.ts` + pure `match/utils/canChangeStage.ts`; the test checks all 7×7 pairs per side against a hand-written list. Errors: 403 = your role can never set that stage, 409 = not allowed from the current stage or stale `expectedStage`. Compare-and-set `updateMany where { id, stage: expected }`: two recruiters at once → one 200, one 409. Recruiter moves notify the candidate; a withdrawal notifies the company's recruiters. REJECTED/WITHDRAWN already make chat read-only (T21).
 
 ## Stage 7: Real-time + chat
 

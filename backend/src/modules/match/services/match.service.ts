@@ -1,13 +1,15 @@
 import createHttpError from "http-errors";
-import { NotificationType } from "../../../generated/prisma/client.js";
+import { NotificationType, type MatchStage } from "../../../generated/prisma/client.js";
 import { logger } from "../../../config/logger.js";
 import { CandidateService } from "../../candidate/services/candidate.service.js";
 import { CompanyService } from "../../company/services/company.service.js";
 import { NotificationService } from "../../notification/services/notification.service.js";
 import { MATCH_MESSAGES } from "../constant/matchMessages.js";
+import { STAGES_BY_SIDE, type MatchSide } from "../constant/matchStages.js";
 import { MatchRepository, type MatchRow, type MatchScope } from "../repository/match.repository.js";
+import { canChangeStage } from "../utils/canChangeStage.js";
 import { toMatchResponse } from "../utils/toMatchResponse.js";
-import type { ListMatchesQuery } from "../validator/match.validator.js";
+import type { ChangeStageInput, ListMatchesQuery } from "../validator/match.validator.js";
 
 // The deterministic "why" stored on the match (an LLM summary may be added in Phase 2, T19).
 export interface MatchExplanation {
@@ -46,6 +48,33 @@ export class MatchService {
     return toMatchResponse(await MatchService.findForParticipant(userId, matchId));
   }
 
+  // Moves the match along the pipeline (T22). 403 = your role can never set that stage,
+  // 409 = not allowed from the current stage, or someone changed it since you looked.
+  static async changeStage(
+    userId: string,
+    matchId: string,
+    { stage, expectedStage }: ChangeStageInput,
+  ) {
+    const match = await MatchService.findForParticipant(userId, matchId);
+    const side: MatchSide = match.candidate.userId === userId ? "CANDIDATE" : "RECRUITER";
+
+    if (!STAGES_BY_SIDE[side].includes(stage)) {
+      throw createHttpError(403, `You can't move an application to ${stage}`);
+    }
+    if (match.stage !== expectedStage) {
+      throw createHttpError(409, "This application was updated by someone else, please reload");
+    }
+    if (!canChangeStage(side, expectedStage, stage)) {
+      throw createHttpError(409, `Can't move an application from ${expectedStage} to ${stage}`);
+    }
+    if (!(await MatchRepository.changeStage(matchId, expectedStage, stage))) {
+      throw createHttpError(409, "This application was updated by someone else, please reload");
+    }
+
+    await MatchService.notifyStageChange(match, side, stage);
+    return MatchService.getMine(userId, matchId);
+  }
+
   // The participant check (also used by chat, T21): the match's candidate, or any recruiter of the
   // job's company. Anyone else gets 404, so match ids don't leak.
   static async findForParticipant(userId: string, matchId: string) {
@@ -55,6 +84,37 @@ export class MatchService {
     const ctx = await CompanyService.findRecruiterContext(userId);
     if (ctx?.companyId === match.job.companyId) return match;
     throw notFound();
+  }
+
+  // The other side hears about it: the candidate when a recruiter moves them, the company's
+  // recruiters when the candidate withdraws. Logged on failure, like notifyNewMatch.
+  private static async notifyStageChange(match: MatchRow, side: MatchSide, stage: MatchStage) {
+    try {
+      const { job, candidate } = match;
+      const ids = { matchId: match.id, jobId: job.id };
+      if (side === "RECRUITER") {
+        await NotificationService.create(candidate.userId, NotificationType.STAGE_CHANGED, {
+          ...ids,
+          title: MATCH_MESSAGES.stageTitle,
+          body: MATCH_MESSAGES.forCandidateStage(job.title, stage.toLowerCase()),
+        });
+        return;
+      }
+      await NotificationService.createForEach(
+        await CompanyService.listRecruiterUserIds(job.companyId),
+        NotificationType.STAGE_CHANGED,
+        {
+          ...ids,
+          title: MATCH_MESSAGES.stageTitle,
+          body: MATCH_MESSAGES.forRecruitersWithdrawn(
+            candidate.user.fullName ?? "A candidate",
+            job.title,
+          ),
+        },
+      );
+    } catch (err) {
+      logger.error({ err, matchId: match.id }, "Could not create STAGE_CHANGED notifications");
+    }
   }
 
   private static async scopeOf(userId: string): Promise<MatchScope> {

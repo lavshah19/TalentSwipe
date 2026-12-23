@@ -1,4 +1,4 @@
-import type { Prisma } from "../../../generated/prisma/client.js";
+import type { MatchStage, Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../../lib/prisma.js";
 import type { ListMatchesQuery } from "../validator/match.validator.js";
 
@@ -51,6 +51,16 @@ export class MatchRepository {
       where: { candidateId_jobId: { candidateId, jobId } },
       select: { id: true },
     });
+  }
+
+  // Compare-and-set (TECHNICAL_ARCHITECTURE §3.3): only changes the row if it's still in the
+  // stage the user saw. false = someone else changed it first.
+  static async changeStage(id: string, expected: MatchStage, stage: MatchStage) {
+    const { count } = await prisma.match.updateMany({
+      where: { id, stage: expected },
+      data: { stage, stageChangedAt: new Date() },
+    });
+    return count === 1;
   }
 
   static async list(scope: MatchScope, filters: ListMatchesQuery) {
