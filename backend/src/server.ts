@@ -2,6 +2,7 @@ import { env } from "./config/env";
 import { logger } from "./config/logger";
 import { prisma } from "./lib/prisma";
 import { attachSocketServer } from "./lib/socket";
+import { registerChatHandlers } from "./modules/chat/socket/chat.socket";
 import { closeQueues } from "./queue/queues";
 import app from "./app";
 
@@ -9,6 +10,7 @@ const server = app.listen(env.PORT, () => {
   logger.info(`Server listening on port ${env.PORT}`);
 });
 const sockets = attachSocketServer(server);
+registerChatHandlers(sockets.io);
 
 function shutdown(signal: string, code = 0) {
   logger.info(`${signal} received, shutting down`);

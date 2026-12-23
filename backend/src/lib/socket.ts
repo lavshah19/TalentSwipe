@@ -1,5 +1,5 @@
 import type { Server as HttpServer } from "node:http";
-import { Server, type DefaultEventsMap } from "socket.io";
+import { Server, type DefaultEventsMap, type Socket } from "socket.io";
 import { env } from "../config/env.js";
 import { logger } from "../config/logger.js";
 import redis from "../config/redis.js";
@@ -9,6 +9,9 @@ import { NOTIFY_CHANNEL, userRoom, type UserEvent } from "./realtime.js";
 export interface SocketData {
   userId: string;
 }
+// Events are validated by their handlers (zod), so the default untyped event maps are used.
+export type AppServer = Server<DefaultEventsMap, DefaultEventsMap, DefaultEventsMap, SocketData>;
+export type AppSocket = Socket<DefaultEventsMap, DefaultEventsMap, DefaultEventsMap, SocketData>;
 
 // TECHNICAL_ARCHITECTURE §5: same port as the API, path /socket.io. The client gets a ticket
 // from GET /api/auth/socket-ticket and connects with `auth: { ticket }`.

@@ -145,9 +145,10 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 - **Accept:** an invalid or expired ticket is rejected · user A never receives user B's events · a notification created inside the worker reaches the browser socket.
 - **Done note:** `lib/socket.ts` (ticket middleware, `user:<id>` room, Redis relay) + `lib/realtime.ts` (`publishToUser`, best effort; any process can call it). Channel is `talentswipe:<NODE_ENV>:notify` because pub/sub ignores Redis db numbers. **Security fix:** socket tickets now carry `purpose: "socket"`; tickets are rejected as access tokens and access tokens as tickets (before, both were interchangeable). REST: `GET /api/notifications?unread=` (newest 50 + `unreadCount`), `POST /api/notifications/read` `{ ids } | { all: true }` (other users' ids are ignored). `server.ts` shutdown goes through `io.close()`, which also closes the HTTP server.
 
-### T21 · Chat (P0, 1d, deps: T20)
+### T21 · Chat ✅ (P0, 1d, deps: T20)
 - **Do:** socket events and history REST per TECHNICAL_ARCHITECTURE §5. Participant check (candidate of the match, or a recruiter of the job's company). Body 1–4000 chars, trimmed. Rate limit 20 msgs / 10 s per user (Redis INCR). A `NEW_MESSAGE` notification only if the recipient isn't in the room.
 - **Accept:** two socket clients exchange messages in < 1s · history paginates in a stable order · a non-participant join/send → error ack · there's no chat on a REJECTED/WITHDRAWN match (read-only).
+- **Done note:** `modules/chat/` (message repository, chat service, `socket/chat.socket.ts`, history route mounted at `/api/matches/:id/messages`) + `lib/rateLimit.ts` (Redis fixed window, reusable). Events: `chat:join`/`chat:leave`, `message:send` (ack `{ ok, message }`, `message:new` to the room with the sender's `clientId`), `message:read` (marks the other side's messages up to an id, emits `message:read` receipts). Every ack is `{ ok: true, ... }` or `{ ok: false, error }` with a safe message. Recipients = the candidate + every recruiter of the company, minus the sender; `NEW_MESSAGE` only for those not in the room. History pages newest first by (createdAt, id) with `nextCursor`, stays readable on closed matches.
 
 ### T19 · LLM match summary → Phase 2 (see the Phase 2 section)
 

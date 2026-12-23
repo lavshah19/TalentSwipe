@@ -4,12 +4,14 @@ import type TestAgent from "supertest/lib/agent";
 import { io as connectClient, type Socket } from "socket.io-client";
 import app from "../src/app";
 import { attachSocketServer } from "../src/lib/socket";
+import { registerChatHandlers } from "../src/modules/chat/socket/chat.socket";
 
 // A real HTTP + Socket.IO server on a random port, and clients that connect like the browser.
 
 export async function startSocketServer() {
   const http: Server = createServer(app);
   const sockets = attachSocketServer(http);
+  registerChatHandlers(sockets.io);
   await new Promise<void>((resolve) => http.listen(0, resolve));
   await sockets.ready;
   const url = `http://localhost:${(http.address() as AddressInfo).port}`;
