@@ -10,11 +10,18 @@ const JWT_REFRESH_SECRET = env.JWT_REFRESH_SECRET;
 export const generateAccessToken = (payload: { id: string }) => {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: "15m" }); // for testing 15m later will be 1h
 };
-export const generateSocketTicket = (payload: {
-  // will be used to authenticate socket connection not need currently
-  id: string;
-}) => {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: "60s" });
+// Short-lived ticket for the Socket.IO handshake (the socket can't read the httpOnly cookie).
+// `purpose` keeps it from working as an access token, and an access token from working as a ticket.
+export const generateSocketTicket = (payload: { id: string }) => {
+  return jwt.sign({ ...payload, purpose: "socket" }, JWT_SECRET, { expiresIn: "60s" });
+};
+
+export const verifySocketTicket = (ticket: string): IJwtPayload => {
+  const decoded = jwt.verify(ticket, JWT_SECRET);
+  if (typeof decoded !== "object" || !("id" in decoded) || decoded.purpose !== "socket") {
+    throw createHttpError.Unauthorized("Invalid socket ticket");
+  }
+  return decoded as IJwtPayload;
 };
 
 // unique jti: two tokens for the same user in the same second (register→login, double-click,
@@ -26,7 +33,7 @@ export const generateRefreshToken = (payload: { id: string }) => {
 export const verifyAccessToken = (token: string): IJwtPayload => {
   const decoded = jwt.verify(token, JWT_SECRET);
 
-  if (typeof decoded !== "object" || !("id" in decoded)) {
+  if (typeof decoded !== "object" || !("id" in decoded) || "purpose" in decoded) {
     throw createHttpError.Unauthorized("Invalid token payload");
   }
 

@@ -140,9 +140,10 @@ Every task belongs to a **phase** (1 Core MVP · 2 Complete product · 3 Trust &
 
 ## Stage 7: Real-time + chat
 
-### T20 · Socket.IO + live notifications (P0, 1d, deps: T04, T18)
+### T20 · Socket.IO + live notifications ✅ (P0, 1d, deps: T04, T18)
 - **Do:** `lib/socket.ts` (ticket auth middleware, `user:<id>` room, Redis `notify` subscriber → emit). `notificationService.create(userId, type, payload)` = insert + `redis.publish`. REST: `GET /api/notifications?unread=`, `POST /api/notifications/read` `{ ids | all }`.
 - **Accept:** an invalid or expired ticket is rejected · user A never receives user B's events · a notification created inside the worker reaches the browser socket.
+- **Done note:** `lib/socket.ts` (ticket middleware, `user:<id>` room, Redis relay) + `lib/realtime.ts` (`publishToUser`, best effort; any process can call it). Channel is `talentswipe:<NODE_ENV>:notify` because pub/sub ignores Redis db numbers. **Security fix:** socket tickets now carry `purpose: "socket"`; tickets are rejected as access tokens and access tokens as tickets (before, both were interchangeable). REST: `GET /api/notifications?unread=` (newest 50 + `unreadCount`), `POST /api/notifications/read` `{ ids } | { all: true }` (other users' ids are ignored). `server.ts` shutdown goes through `io.close()`, which also closes the HTTP server.
 
 ### T21 · Chat (P0, 1d, deps: T20)
 - **Do:** socket events and history REST per TECHNICAL_ARCHITECTURE §5. Participant check (candidate of the match, or a recruiter of the job's company). Body 1–4000 chars, trimmed. Rate limit 20 msgs / 10 s per user (Redis INCR). A `NEW_MESSAGE` notification only if the recipient isn't in the room.

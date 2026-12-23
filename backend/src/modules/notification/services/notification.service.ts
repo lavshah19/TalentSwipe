@@ -1,5 +1,7 @@
 import type { NotificationType } from "../../../generated/prisma/client.js";
+import { publishToUser } from "../../../lib/realtime.js";
 import { NotificationRepository } from "../repository/notification.repository.js";
+import type { MarkReadInput } from "../validator/notification.validator.js";
 
 // What every notification carries, plus the ids the UI needs to link to the right page.
 export interface NotificationPayload {
@@ -10,11 +12,15 @@ export interface NotificationPayload {
   jobId?: string;
 }
 
+export const NOTIFICATION_EVENT = "notification";
+
 export class NotificationService {
-  // ponytail: stores the row only. T20 adds redis.publish("notify", ...) here so the browser
-  // gets it live over Socket.IO; until then the UI can read it with GET /api/notifications (T20).
+  // Saves the row, then pushes it to the user's open tabs (works from the worker too: the push
+  // goes through Redis). Offline users see it in GET /api/notifications.
   static async create(userId: string, type: NotificationType, payload: NotificationPayload) {
-    return NotificationRepository.create(userId, type, { ...payload });
+    const notification = await NotificationRepository.create(userId, type, { ...payload });
+    await publishToUser(userId, NOTIFICATION_EVENT, notification);
+    return notification;
   }
 
   static async createForEach(
@@ -23,5 +29,22 @@ export class NotificationService {
     payload: NotificationPayload,
   ) {
     await Promise.all(userIds.map((userId) => NotificationService.create(userId, type, payload)));
+  }
+
+  static async listMine(userId: string, unreadOnly: boolean) {
+    const [notifications, unreadCount] = await Promise.all([
+      NotificationRepository.list(userId, unreadOnly),
+      NotificationRepository.countUnread(userId),
+    ]);
+    return { notifications, unreadCount };
+  }
+
+  static async markRead(userId: string, input: MarkReadInput) {
+    return {
+      updated: await NotificationRepository.markRead(
+        userId,
+        "ids" in input ? input.ids : undefined,
+      ),
+    };
   }
 }

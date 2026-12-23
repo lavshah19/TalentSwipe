@@ -74,7 +74,8 @@ An AI-powered, two-sided hiring marketplace where recruiters discover candidates
 · T15 recommendation feeds.
 · T17 swipe + mutual match.
 · T18 match APIs + notifications.
-- Next: T20 Socket.IO + live notifications. AI provider: OpenAI (chat + embeddings, one key). Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
+· T20 Socket.IO + live notifications.
+- Next: T21 chat. AI provider: OpenAI (chat + embeddings, one key). Full schedule: [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
 
 ## Roadmap / feature ideas
 
