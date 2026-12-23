@@ -7,10 +7,26 @@ export const paths = {
     getHref: () => "/",
   },
   app: {
+    // Not a real page: sends each user on to their role's home (see app/home/page.tsx).
     home: {
       path: "/home",
       label: "Home",
       getHref: () => "/home",
+    },
+  },
+  candidate: {
+    jobs: { path: "/jobs", label: "Jobs", getHref: () => "/jobs" },
+    matches: { path: "/matches", label: "Matches", getHref: () => "/matches" },
+    profile: { path: "/profile", label: "Profile", getHref: () => "/profile" },
+  },
+  recruiter: {
+    jobs: { path: "/recruiter/jobs", label: "Jobs", getHref: () => "/recruiter/jobs" },
+    matches: { path: "/recruiter/matches", label: "Matches", getHref: () => "/recruiter/matches" },
+    company: { path: "/recruiter/company", label: "Company", getHref: () => "/recruiter/company" },
+    companySetup: {
+      path: "/recruiter/company/setup",
+      label: "Set up your company",
+      getHref: () => "/recruiter/company/setup",
     },
   },
   auth: {

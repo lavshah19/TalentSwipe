@@ -181,9 +181,10 @@ F01 is split so the auth pages ship in week 1 (the auth API already exists and i
   - Wrong password and duplicate email show readable messages, not a crash.
   - `npm run lint` and `npm run build` pass in `frontend/` (the existing CI job).
 
-#### F01b · Role layouts + guards (P0, 0.5d, deps: F01a) · **Week 5, Day 4**
+#### F01b · Role layouts + guards ✅ (P0, 0.5d, deps: F01a) · **Week 5, Day 4**
 - **Do:** route groups `(candidate)`, `(recruiter)`, `(admin)`, each with a layout that checks the role from `AuthProvider` and redirects otherwise. `/home` is replaced by redirecting to the role's home (`/jobs` for job seekers, `/recruiter/jobs` for recruiters; a recruiter without a company goes to `/recruiter/company/setup`). Responsive app layout: bottom nav on mobile, sidebar on desktop.
 - **Accept:** login → redirected to the role home · a wrong-role URL redirects · the layout works at 375px and on desktop.
+- **Done note:** `(candidate)` group (`/jobs`, `/matches`, `/profile`) and a plain `app/recruiter/` folder (`/recruiter/jobs`, `/matches`, `/company`, `/company/setup`), each layout = `RequireAuth roles` (+ `RequireCompany` for recruiters) + `AppShell` (`components/layout/`). `/home` forwards via `useRoleHome()`. Guards now always render the page `hidden` until the check passes (a spinner instead of children would hold back the page segment); `next build` prerenders every route. Shared `FullPageSpinner`, `ServerUnreachable`, `Logo`, `EmptyState` moved to `components/ui/`. No `(admin)` group yet: admins have no pages until Phase 3 (they land on `/`). Pages are placeholders until F02–F05. Checked in Chrome with throwaway accounts (desktop + a 375px iframe).
 
 ### F02 · Candidate onboarding + resume review (P0, 2d, deps: F01b, T09, T10, T13, T20)
 - Pages: `/onboarding` (steps: profile basics → upload resume → review → done), `/profile`.

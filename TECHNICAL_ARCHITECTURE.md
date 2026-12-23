@@ -251,7 +251,7 @@ Then in TypeScript, for those ≤ 50 rows:
 - `lib/api-client.ts`: an axios instance (`withCredentials`). A response interceptor maps failures to `ApiError(status, message)` and, on `401 TOKEN_EXPIRED`, calls `POST /auth/refresh-token` once → retry. One in-flight refresh at a time.
 - TanStack Query for server state (caching, invalidation after swipe/confirm, loading/error states). The signed-in user is the `["auth","me"]` query (`useSession()`), not a separate store. Zustand only for client-only state (e.g. the swipe deck).
 - `src/proxy.ts`: optimistic redirects based on the session cookie; the real check is `/auth/me`. URLs live in `src/utils/path.ts`.
-- Route groups: `(auth)`, `(candidate)`, `(recruiter)`, `(admin)`. Each group layout checks the role from `/auth/me` and redirects otherwise.
+- Route groups: `(auth)`, `(candidate)` and the `recruiter/` folder (its URLs start with /recruiter anyway); `(admin)` comes with the first admin page. Each layout checks the role from `/auth/me` (`RequireAuth roles`) and redirects otherwise; recruiters also need a company (`RequireCompany`).
 - Forms: react-hook-form + zod via `@hookform/resolvers` (the same rules as the backend where practical).
 - Swipe: pointer events + CSS transforms, **plus Left/Right buttons and ←/→ keys** (accessibility and desktop). No animation library.
 - Mobile-first Tailwind. Every page is designed at 375px first.

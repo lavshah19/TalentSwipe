@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { GuestOnly } from "@/modules/auth/components/Guards";
 import { TicketPair } from "@/modules/auth/components/TicketPair";
-import { paths } from "@/utils/path";
+import { Logo } from "@/components/ui/Logo";
 
 // Shared by /login and /register. The (auth) folder groups them without adding to the URL.
 // Mobile: just the form. Desktop: brand panel on the left, form on the right.
@@ -29,21 +28,5 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         </div>
       </main>
     </div>
-  );
-}
-
-function Logo({ light = false }: { light?: boolean }) {
-  return (
-    <Link
-      href={paths.landing.getHref()}
-      className={`inline-flex items-center gap-2 text-lg font-bold ${light ? "text-white" : "text-slate-900"}`}
-    >
-      <span
-        className={`flex size-8 items-center justify-center rounded-lg ${light ? "bg-white/20" : "bg-violet-600 text-white"}`}
-      >
-        TS
-      </span>
-      TalentSwipe
-    </Link>
   );
 }

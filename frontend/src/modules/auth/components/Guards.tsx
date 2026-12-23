@@ -2,39 +2,46 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { FullPageSpinner } from "@/components/ui/FullPageSpinner";
+import { ServerUnreachable } from "@/components/ui/ServerUnreachable";
 import { useSession } from "../api/auth.api";
 import type { RoleName } from "../types";
 import { loginWithNext, paths, safeNext } from "@/utils/path";
 
-// ponytail: everyone lands on /home for now; per-role homes arrive with F01b.
-const HOME_PATH = paths.app.home.getHref();
-
-// Only for signed-in users (optionally only some roles). Everyone else goes to /login.
+// Only for signed-in users (optionally only some roles). Signed-out users go to /login, a wrong
+// role goes to /home (which forwards to that user's own home).
 // proxy.ts already redirects visitors with no session cookie; this catches expired/revoked ones.
-// Use it inside a page, not a layout: in a layout it would hold back the page segment below it
-// until /auth/me answers, which Next.js reports as a dropped segment. (Revisit in F01b.)
+//
+// Safe in a layout: the page below always renders, just `hidden` until the check passes. Showing
+// a spinner *instead of* children would hold back the page segment until /auth/me answers, which
+// Next.js reports as a dropped segment. (The API still protects the data: a page that fetches
+// early for the wrong user just gets a 403.)
 export function RequireAuth({ children, roles }: { children: ReactNode; roles?: RoleName[] }) {
   const { user, status, error, retry } = useSession();
   const router = useRouter();
   const wrongRole = !!user && !!roles && !roles.includes(user.role.name);
+  const allowed = status === "authenticated" && !wrongRole;
 
   useEffect(() => {
     if (status === "unauthenticated") {
       router.replace(loginWithNext(location.pathname + location.search));
-    }
-    else if (wrongRole) router.replace(HOME_PATH);
+    } else if (wrongRole) router.replace(paths.app.home.getHref());
   }, [status, wrongRole, router]);
 
-  if (status === "authenticated" && !wrongRole) return children;
   if (error) return <ServerUnreachable onRetry={() => void retry()} />;
-  return <FullPageSpinner />;
+  return (
+    <>
+      {!allowed && <FullPageSpinner />}
+      <div hidden={!allowed} className="contents">
+        {children}
+      </div>
+    </>
+  );
 }
 
-// Only for signed-out users (login, register). Signed-in users go home.
+// Only for signed-out users (login, register). Signed-in users go to ?next= or home.
 // proxy.ts handles a fresh page load; this handles logging in on the page itself.
-// The form renders right away instead of waiting for /auth/me: the page shows instantly, and
-// Next.js can render (and validate) the page segment below this layout. It's only hidden once
-// we know the user is already signed in, while the redirect happens.
+// Same `hidden` approach as RequireAuth, so the form shows instantly.
 export function GuestOnly({ children }: { children: ReactNode }) {
   const { status } = useSession();
   const router = useRouter();
@@ -54,29 +61,5 @@ export function GuestOnly({ children }: { children: ReactNode }) {
         {children}
       </div>
     </>
-  );
-}
-
-function FullPageSpinner() {
-  return (
-    <div role="status" className="flex min-h-[50vh] flex-1 items-center justify-center">
-      <span className="size-8 animate-spin rounded-full border-4 border-violet-200 border-t-violet-600" />
-      <span className="sr-only">Loading…</span>
-    </div>
-  );
-}
-
-function ServerUnreachable({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-      <p className="text-slate-700">We can&apos;t reach TalentSwipe right now.</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="h-11 rounded-lg bg-violet-600 px-4 font-semibold text-white hover:bg-violet-700"
-      >
-        Try again
-      </button>
-    </div>
   );
 }
