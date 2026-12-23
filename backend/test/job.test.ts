@@ -89,10 +89,15 @@ describe("POST /api/jobs", () => {
       .post("/api/jobs")
       .send({ ...validJob, currency: "dollars" })
       .expect(422);
-    await agent
+    const res = await agent
       .post("/api/jobs")
       .send({ ...validJob, title: "" })
       .expect(422);
+    // field-level issues reach the client, so forms can show them inline
+    const { details } = res.body as { details: { path: string[]; message: string }[] };
+    expect(details).toContainEqual(
+      expect.objectContaining({ path: ["title"], message: "Title must be at least 3 characters" }),
+    );
   });
 
   it("is for recruiters with a company only", async () => {

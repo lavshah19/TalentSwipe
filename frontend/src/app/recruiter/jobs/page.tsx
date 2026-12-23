@@ -1,9 +1,15 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { FullPageSpinner } from "@/components/ui/FullPageSpinner";
+import { JobList } from "@/modules/job/components/JobList";
 
 export const metadata: Metadata = { title: "Jobs" };
 
-// ponytail: placeholder until F03 (recruiter jobs).
-export default function Page() {
-  return <EmptyState title="Jobs">Your company&apos;s jobs will appear here.</EmptyState>;
+// Suspense: JobList reads ?status= (useSearchParams), which isn't known when prerendering.
+export default function RecruiterJobsPage() {
+  return (
+    <Suspense fallback={<FullPageSpinner />}>
+      <JobList />
+    </Suspense>
+  );
 }

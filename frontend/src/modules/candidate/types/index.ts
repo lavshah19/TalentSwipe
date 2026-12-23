@@ -1,7 +1,8 @@
 import type { ResumeSummary } from "@/modules/resume/types";
 
-export type WorkMode = "ONSITE" | "REMOTE" | "HYBRID";
-export type ExperienceLevel = "INTERN" | "JUNIOR" | "MID" | "SENIOR" | "LEAD" | "EXECUTIVE";
+import type { ExperienceLevel, WorkMode } from "@/constant/enums";
+
+export type { ExperienceLevel, WorkMode };
 export type Source = "AI" | "MANUAL";
 
 // Mirrors GET /api/candidates/me (backend candidate.route.ts). Dates are ISO strings.

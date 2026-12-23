@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EXPERIENCE_LEVELS } from "../constant/profileOptions";
+import { EXPERIENCE_LEVEL_LABELS, keysOf } from "@/constant/enums";
 
 // The review form, mirroring the API's confirm rules (backend confirmProfile.validator.ts) so
 // mistakes show inline. Empty text = "", empty number = null; utils/reviewValues converts both ways.
@@ -18,7 +18,7 @@ export const reviewSchema = z.object({
   summary: text(5000),
   location: text(200),
   yearsOfExperience: years,
-  experienceLevel: z.enum(EXPERIENCE_LEVELS).or(z.literal("")),
+  experienceLevel: z.enum(keysOf(EXPERIENCE_LEVEL_LABELS)).or(z.literal("")),
   skills: z.array(z.object({ name: required("Skill", 100), years })).max(100, "At most 100 skills"),
   experiences: z
     .array(

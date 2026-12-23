@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { FullPageSpinner } from "@/components/ui/FullPageSpinner";
 import { AppShell, navItem, type NavItem } from "@/components/layout/AppShell";
 import { BriefcaseIcon, BuildingIcon, ChatIcon } from "@/components/layout/NavIcons";
 import { RequireAuth } from "@/modules/auth/components/Guards";
@@ -18,11 +19,15 @@ const NAV: NavItem[] = [
 // so the setup page gets the frame without the nav.
 export default function RecruiterLayout({ children }: { children: ReactNode }) {
   return (
+    // Suspense: the gate and nav read the URL (usePathname), which a page with a dynamic [id]
+    // only knows at request time. Without it, `next build` can't prerender those pages.
+    <Suspense fallback={<FullPageSpinner />}>
     <RequireAuth roles={["RECRUITER"]}>
       <RequireCompany>
         <RecruiterShell>{children}</RecruiterShell>
       </RequireCompany>
     </RequireAuth>
+    </Suspense>
   );
 }
 

@@ -21,7 +21,13 @@ export const paths = {
     profile: { path: "/profile", label: "Profile", getHref: () => "/profile" },
   },
   recruiter: {
-    jobs: { path: "/recruiter/jobs", label: "Jobs", getHref: () => "/recruiter/jobs" },
+    jobs: {
+      path: "/recruiter/jobs",
+      label: "Jobs",
+      getHref: (status?: string) => (status ? `/recruiter/jobs?status=${status}` : "/recruiter/jobs"),
+    },
+    newJob: { path: "/recruiter/jobs/new", label: "New job", getHref: () => "/recruiter/jobs/new" },
+    editJob: { path: "/recruiter/jobs/[id]/edit", label: "Edit job", getHref: (id: string) => `/recruiter/jobs/${id}/edit` },
     matches: { path: "/recruiter/matches", label: "Matches", getHref: () => "/recruiter/matches" },
     company: { path: "/recruiter/company", label: "Company", getHref: () => "/recruiter/company" },
     companySetup: {

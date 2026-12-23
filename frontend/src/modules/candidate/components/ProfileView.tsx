@@ -5,7 +5,7 @@ import Link from "next/link";
 import { FullPageSpinner } from "@/components/ui/FullPageSpinner";
 import { paths } from "@/utils/path";
 import { useCandidateProfile } from "../api/candidate.api";
-import { EXPERIENCE_LEVEL_LABELS } from "../constant/profileOptions";
+import { EXPERIENCE_LEVEL_LABELS } from "@/constant/enums";
 import { formatMonth } from "../utils/formatMonth";
 import { BasicsForm } from "./BasicsForm";
 

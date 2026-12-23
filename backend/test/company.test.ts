@@ -118,6 +118,17 @@ describe("PATCH /api/companies/me", () => {
     await member.patch("/api/companies/me").send({ name: "Hijacked" }).expect(403);
   });
 
+  it("clears optional fields sent as null", async () => {
+    const { agent } = await recruiterWithCompany();
+    await agent.patch("/api/companies/me").send({ location: "Remote", size: "SIZE_1_10" }).expect(200);
+    const res = await agent
+      .patch("/api/companies/me")
+      .send({ location: null, size: null })
+      .expect(200);
+
+    expect(companyOf(res)).toMatchObject({ location: null, size: null, name: "Acme" });
+  });
+
   it("rejects an empty update", async () => {
     const { agent } = await recruiterWithCompany();
     await agent.patch("/api/companies/me").send({}).expect(422);

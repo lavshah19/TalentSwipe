@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { CompanySize } from "../../../generated/prisma/client.js";
 
-const optionalText = (max: number) => z.string().trim().min(1).max(max).optional();
+// null clears a field (on update); leaving it out keeps it.
+const optionalText = (max: number) => z.string().trim().min(1).max(max).nullish();
 
 export const createCompanyODT = z.object({
   name: z.string().trim().min(2, "Company name must be at least 2 characters").max(200),
@@ -9,9 +10,9 @@ export const createCompanyODT = z.object({
   website: z
     .url({ protocol: /^https?$/, error: "Website must be an http(s) URL" })
     .max(500)
-    .optional(),
+    .nullish(),
   industry: optionalText(100),
-  size: z.enum(CompanySize).optional(),
+  size: z.enum(CompanySize).nullish(),
   location: optionalText(200),
 });
 

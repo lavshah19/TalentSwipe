@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { CompanySettings } from "@/modules/company/components/CompanySettings";
 
 export const metadata: Metadata = { title: "Company" };
 
-// ponytail: placeholder until F03 (company page).
-export default function Page() {
-  return <EmptyState title="Company">Your company profile.</EmptyState>;
+export default function CompanyPage() {
+  return <CompanySettings />;
 }

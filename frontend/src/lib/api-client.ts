@@ -4,13 +4,21 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
+// One problem with one field of a 422 (the backend's zod issues), e.g. path ["skills", 0, "name"].
+export interface FieldIssue {
+  path: (string | number)[];
+  message: string;
+}
+
 // Every failed request rejects with this, so callers check `err.status` and never see axios internals.
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly details: FieldIssue[];
+  constructor(status: number, message: string, details: FieldIssue[] = []) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -41,7 +49,7 @@ function refreshSession() {
 
 type RetryableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
-http.interceptors.response.use(undefined, async (err: AxiosError<{ error?: string }>) => {
+http.interceptors.response.use(undefined, async (err: AxiosError<{ error?: string; details?: FieldIssue[] }>) => {
   const res = err.response;
   if (!res) throw new ApiError(0, "Can't reach the server. Check your connection and try again.");
 
@@ -56,5 +64,5 @@ http.interceptors.response.use(undefined, async (err: AxiosError<{ error?: strin
     onSessionExpired();
   }
 
-  throw new ApiError(res.status, message);
+  throw new ApiError(res.status, message, res.data?.details);
 });

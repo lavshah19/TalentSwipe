@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { FullPageSpinner } from "@/components/ui/FullPageSpinner";
 import { AppShell, navItem, type NavItem } from "@/components/layout/AppShell";
 import { BriefcaseIcon, ChatIcon, UserIcon } from "@/components/layout/NavIcons";
 import { RequireAuth } from "@/modules/auth/components/Guards";
@@ -18,11 +19,15 @@ const NAV: NavItem[] = [
 // the URL. Until the first profile is confirmed only onboarding is reachable, without the nav.
 export default function CandidateLayout({ children }: { children: ReactNode }) {
   return (
+    // Suspense: the gate and nav read the URL (usePathname), which a page with a dynamic [id]
+    // only knows at request time. Without it, `next build` can't prerender those pages.
+    <Suspense fallback={<FullPageSpinner />}>
     <RequireAuth roles={["JOB_SEEKER"]}>
       <RequireProfile>
         <CandidateShell>{children}</CandidateShell>
       </RequireProfile>
     </RequireAuth>
+    </Suspense>
   );
 }
 

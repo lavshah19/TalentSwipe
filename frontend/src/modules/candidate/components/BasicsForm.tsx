@@ -5,7 +5,7 @@ import { FormField, SelectField } from "@/components/ui/FormField";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ApiError } from "@/lib/api-client";
 import { useUpdateProfileBasics } from "../api/candidate.api";
-import { WORK_MODE_LABELS } from "../constant/profileOptions";
+import { WORK_MODE_LABELS } from "@/constant/enums";
 import type { CandidateProfile, WorkMode } from "../types";
 
 interface BasicsValues {

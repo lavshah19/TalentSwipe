@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/api-client";
 import { useResumeDraft } from "@/modules/resume/api/resume.api";
 import type { ResumeDraft } from "@/modules/resume/types";
 import { useConfirmProfile } from "../api/candidate.api";
-import { EXPERIENCE_LEVEL_LABELS } from "../constant/profileOptions";
+import { EXPERIENCE_LEVEL_LABELS } from "@/constant/enums";
 import { reviewSchema, type ReviewValues } from "../schema/review.schema";
 import type { CandidateProfile } from "../types";
 import { draftToValues, toConfirmInput } from "../utils/reviewValues";
