@@ -7,8 +7,8 @@ import { useAuthForm } from "../hooks/useAuthForm";
 import { registerSchema, type RegisterInput } from "../schema/auth.schema";
 import type { SignupRole } from "../types";
 import { AuthView, FormError } from "./AuthView";
-import { FormField } from "./FormField";
-import { SubmitButton } from "./SubmitButton";
+import { FormField } from "@/components/ui/FormField";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { paths } from "@/utils/path";
 
 const ROLE_OPTIONS: { value: SignupRole; title: string; description: string; icon: string }[] = [

@@ -15,6 +15,7 @@ export const paths = {
     },
   },
   candidate: {
+    onboarding: { path: "/onboarding", label: "Get started", getHref: () => "/onboarding" },
     jobs: { path: "/jobs", label: "Jobs", getHref: () => "/jobs" },
     matches: { path: "/matches", label: "Matches", getHref: () => "/matches" },
     profile: { path: "/profile", label: "Profile", getHref: () => "/profile" },

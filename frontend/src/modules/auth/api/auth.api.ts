@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, http, setSessionExpiredHandler } from "@/lib/api-client";
+import { disconnectSocket } from "@/lib/socket";
 import type { LoginInput, RegisterInput } from "../schema/auth.schema";
 import type { ApiSuccess, AuthStatus, AuthUser } from "../types";
 
@@ -81,6 +82,7 @@ export function useLogoutMutation() {
     // log out locally even if the request fails, and drop every other cached query of this user.
     // (Not queryClient.clear(): that would detach useSession from the cache it's watching.)
     onSettled: () => {
+      disconnectSocket();
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== authKeys.me[0] });
       setSession(null);
     },

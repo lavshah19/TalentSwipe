@@ -5,8 +5,8 @@ import { useLoginMutation } from "../api/auth.api";
 import { useAuthForm } from "../hooks/useAuthForm";
 import { loginSchema } from "../schema/auth.schema";
 import { AuthView, FormError } from "./AuthView";
-import { FormField } from "./FormField";
-import { SubmitButton } from "./SubmitButton";
+import { FormField } from "@/components/ui/FormField";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { paths } from "@/utils/path";
 
 // After a successful login the session becomes "authenticated" and <GuestOnly> redirects.
